@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cora · Learn to Code — the game</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#2a3340;
+  --text:#e6edf3; --muted:#9aa7b4; --teal:#2dd4bf; --coral:#ff7f50;
+  --amber:#ffbf00; --indigo:#b19cd9; --green:#93e9be; --code-bg:#0a0e14;
+  --red:#ff6b6b; --mono:"SF Mono","Cascadia Code",Consolas,monospace;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.6; font-size:16px;}
+a{color:var(--teal);}
+code{background:var(--code-bg); border:1px solid var(--border); padding:1px 5px; border-radius:4px; font-size:13.5px; color:var(--green); font-family:var(--mono);}
+.muted{color:var(--muted);}
+.topbar{position:sticky; top:0; z-index:20; background:rgba(13,17,23,.92); backdrop-filter:blur(6px); border-bottom:1px solid var(--border); padding:12px 22px;}
+.topbar .kicker{color:var(--teal); font-weight:700; letter-spacing:.08em; text-transform:uppercase; font-size:11px;}
+.topbar h1{font-size:19px; margin:2px 0 0;} .topbar h1 .accent{color:var(--coral);}
+.topbar .barwrap{display:flex; align-items:center; gap:14px; margin-top:9px;}
+.progbar{flex:1; height:8px; background:var(--code-bg); border:1px solid var(--border); border-radius:99px; overflow:hidden;}
+.progbar>span{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--teal),var(--green)); transition:width .35s;}
+.progcount{font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap;}
+.backbtn{cursor:pointer; color:var(--teal); font-size:13px; font-weight:600; display:inline-block; margin-bottom:6px;}
+.jump{display:block; margin:2px 0 10px; max-width:360px; background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 10px; font-family:inherit; font-size:13px;}
+.jump:focus{outline:none; border-color:var(--teal);}
+.difftoggle{display:inline-flex; margin:2px 0 10px; border:1px solid var(--border); border-radius:8px; overflow:hidden;}
+.difftoggle button{border:none; border-radius:0; background:var(--panel); color:var(--muted); padding:7px 15px; font-size:12.5px; font-weight:700;}
+.difftoggle button.on{background:var(--teal); color:#06251a;}
+.difftoggle button:not(:last-child){border-right:1px solid var(--border);}
+.out.info{border-color:var(--teal);} .out.info .out-head{background:rgba(45,212,191,.12); color:var(--teal);}
+.card.fieldnotes{border-left:3px solid var(--indigo); padding:0 18px;}
+.fnbox{margin:0;}
+.fnbox summary{cursor:pointer; list-style:none; color:var(--indigo); font-weight:700; font-size:14px; padding:14px 0;}
+.fnbox summary::-webkit-details-marker{display:none;}
+.fnbox summary:before{content:"\25b8  ";}
+.fnbox[open] summary:before{content:"\25be  ";}
+.fn-body{padding-bottom:14px;}
+.fn-sec{margin:10px 0;}
+.fn-sec b{display:block; margin-bottom:3px; font-size:13px;}
+.fn-sec.good b{color:var(--green);} .fn-sec.watch b{color:var(--coral);} .fn-sec.pro b{color:var(--indigo);} .fn-sec.fun b{display:inline; color:var(--amber);}
+.fn-sec ul{margin:2px 0; padding-left:20px;} .fn-sec li{margin:3px 0; font-size:14px;}
+.fn-sec.pro{background:rgba(177,156,217,.08); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin:12px 0;}
+
+/* ---- World map ---- */
+.mapwrap{max-width:1040px; margin:0 auto; padding:30px 24px 90px;}
+.maphead{margin-bottom:6px;}
+.maphead h2{font-size:27px; margin:0 0 6px;}
+.maphead p{color:var(--muted); margin:0 0 18px; max-width:680px;}
+.tracklabel{font-size:12px; text-transform:uppercase; letter-spacing:.08em; font-weight:700; margin:26px 0 12px; color:var(--teal);}
+.tracklabel.ts{color:var(--indigo);}
+.worlds{display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:16px;}
+.wcard{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px 20px; position:relative; transition:border-color .15s, transform .1s;}
+.wcard.open{cursor:pointer;} .wcard.open:hover{border-color:var(--teal); transform:translateY(-2px);}
+.wcard.locked, .wcard.soon{opacity:.55;}
+.wcard .wnum{font-size:12px; font-weight:700; color:var(--muted); letter-spacing:.05em;}
+.wcard h3{margin:4px 0 4px; font-size:19px;}
+.wcard .wsub{font-size:13.5px; color:var(--muted); min-height:38px;}
+.wcard .wfoot{display:flex; align-items:center; justify-content:space-between; margin-top:12px; font-size:13px;}
+.wcard .wbar{height:7px; background:var(--code-bg); border:1px solid var(--border); border-radius:99px; overflow:hidden; margin-top:12px;}
+.wcard .wbar>span{display:block; height:100%; background:linear-gradient(90deg,var(--teal),var(--green));}
+.badge{font-size:11px; font-weight:700; padding:3px 9px; border-radius:99px; text-transform:uppercase; letter-spacing:.04em;}
+.badge.done{background:rgba(147,233,190,.15); color:var(--green);}
+.badge.prog{background:rgba(45,212,191,.13); color:var(--teal);}
+.badge.locked{background:var(--panel2); color:var(--muted);}
+.badge.soon{background:rgba(177,156,217,.14); color:var(--indigo);}
+.wcard.ts h3{color:var(--indigo);}
+
+/* ---- Play view ---- */
+.layout{display:flex; gap:0; max-width:1180px; margin:0 auto; align-items:flex-start;}
+.rail{width:240px; flex:none; padding:18px 14px 60px; position:sticky; top:84px; max-height:calc(100vh - 84px); overflow-y:auto;}
+.rail .grp{margin-bottom:14px;}
+.rail .grp h2{font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 6px 8px; font-weight:700;}
+.rail .lvl{display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:8px; cursor:pointer; font-size:14px; color:var(--muted); border:1px solid transparent; user-select:none;}
+.rail .lvl:hover{background:var(--panel);}
+.rail .lvl.active{background:var(--panel); border-color:var(--teal); color:var(--text);}
+.rail .lvl.locked{opacity:.4; cursor:not-allowed;}
+.rail .lvl .dot{width:18px; height:18px; flex:none; border-radius:50%; border:1.5px solid var(--border); display:grid; place-items:center; font-size:11px;}
+.rail .lvl.done .dot{background:var(--green); border-color:var(--green); color:#06251a;}
+.rail .lvl.active .dot{border-color:var(--teal);}
+.rail .lvl .tt{flex:1; line-height:1.25;}
+.main{flex:1; min-width:0; padding:20px 26px 90px; border-left:1px solid var(--border); min-height:calc(100vh - 60px);}
+.crumb{font-size:13px; color:var(--muted); margin-bottom:8px;}
+.lvl-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+.lvl-head h2{font-size:25px; margin:0; border:none; padding:0;}
+.chip{font-size:11px; text-transform:uppercase; letter-spacing:.05em; padding:3px 9px; border-radius:99px; border:1px solid var(--border); color:var(--muted); font-weight:700;}
+.chip.arch{color:var(--indigo); border-color:var(--indigo);}
+.chip.concept{color:var(--teal); border-color:var(--teal); text-transform:none; letter-spacing:0;}
+.card{background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 18px; margin:14px 0;}
+.card.brief{border-left:3px solid var(--teal);}
+.card.why{border-left:3px solid var(--amber); display:none;} .card.why.show{display:block;} .card.why b{color:var(--amber);}
+.predict{background:var(--panel2); border:1px solid var(--border); border-left:3px solid var(--indigo); border-radius:10px; padding:13px 16px; margin:14px 0; display:none;}
+.predict.show{display:block;}
+.predict label{font-size:14px; color:var(--indigo); font-weight:600; display:block; margin-bottom:7px;}
+.predict input{width:100%; background:var(--code-bg); border:1px solid var(--border); color:var(--text); border-radius:7px; padding:9px 11px; font-family:var(--mono); font-size:14px;}
+.predict input:focus{outline:none; border-color:var(--indigo);}
+.predict .pmsg{font-size:13.5px; margin-top:8px; display:none;} .predict .pmsg.show{display:block;}
+.editor-wrap{position:relative; margin:14px 0;}
+.editor-label{font-size:12px; color:var(--muted); margin-bottom:5px; font-family:var(--mono);}
+textarea#editor{width:100%; min-height:150px; background:var(--code-bg); color:#d6e0ea; border:1px solid var(--border); border-left:3px solid var(--teal); border-radius:8px; padding:14px 16px; font-family:var(--mono); font-size:14.5px; line-height:1.6; resize:vertical; tab-size:4;}
+textarea#editor:focus{outline:none; border-color:var(--teal);}
+.btnrow{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:4px 0 0;}
+button{font-family:inherit; font-size:14px; font-weight:600; border-radius:8px; padding:10px 18px; cursor:pointer; border:1px solid var(--border); background:var(--panel); color:var(--text); transition:all .12s;}
+button:hover{border-color:var(--teal);}
+button.run{background:var(--teal); color:#06251a; border-color:var(--teal);} button.run:hover{filter:brightness(1.08);}
+button.ghost{background:transparent;} button:disabled{opacity:.5; cursor:not-allowed;}
+.kbd{font-size:11.5px; color:var(--muted); font-family:var(--mono);}
+.out{margin:16px 0; border-radius:10px; border:1px solid var(--border); overflow:hidden; display:none;} .out.show{display:block;}
+.out .out-head{padding:9px 16px; font-size:13px; font-weight:700; letter-spacing:.03em;}
+.out .out-body{padding:12px 16px; background:var(--code-bg); font-family:var(--mono); font-size:13.5px; white-space:pre-wrap; word-break:break-word;}
+.out.pass{border-color:var(--green);} .out.pass .out-head{background:rgba(147,233,190,.12); color:var(--green);}
+.out.fail{border-color:var(--amber);} .out.fail .out-head{background:rgba(255,191,0,.12); color:var(--amber);}
+.out.err{border-color:var(--red);} .out.err .out-head{background:rgba(255,107,107,.12); color:var(--red);}
+.diff{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;}
+.diff>div{border:1px solid var(--border); border-radius:7px; overflow:hidden;}
+.diff .dh{font-size:11px; text-transform:uppercase; letter-spacing:.05em; padding:5px 10px; color:var(--muted); background:var(--panel2);}
+.diff .db{padding:9px 11px; font-family:var(--mono); font-size:13px; white-space:pre-wrap; background:var(--code-bg); min-height:20px;}
+.diff .want .dh{color:var(--green);} .diff .got .dh{color:var(--coral);}
+ul.fails{margin:8px 0 0; padding-left:20px;} ul.fails li{margin:4px 0;}
+.nav{display:flex; justify-content:space-between; gap:12px; margin-top:34px; padding-top:20px; border-top:1px solid var(--border);}
+.nav button{flex:0 0 auto;}
+.nav .next{background:var(--panel);} .nav .next.ready{background:var(--teal); color:#06251a; border-color:var(--teal); animation:pulse 1.6s ease-in-out infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(45,212,191,0);}50%{box-shadow:0 0 0 4px rgba(45,212,191,.18);}}
+.foot-link{margin-top:20px; font-size:13.5px; color:var(--muted);}
+.solbox{margin-top:10px;}
+.solbox summary{cursor:pointer; color:var(--coral); font-size:13px; font-weight:600; list-style:none;}
+.solbox summary::-webkit-details-marker{display:none;}
+.solbox summary:before{content:"▸ ";} .solbox[open] summary:before{content:"▾ ";}
+.solbox pre{background:var(--code-bg); border:1px solid var(--border); border-radius:8px; padding:12px 14px; font-family:var(--mono); font-size:13.5px; margin:8px 0 0; white-space:pre; overflow-x:auto; color:#d6e0ea;}
+.boot{position:fixed; inset:0; background:rgba(13,17,23,.93); z-index:50; display:none; place-items:center; text-align:center;} .boot.show{display:grid;}
+.boot .bx{max-width:440px; padding:30px;}
+.boot .spin{width:42px; height:42px; border:4px solid var(--border); border-top-color:var(--teal); border-radius:50%; margin:0 auto 18px; animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.boot h3{margin:0 0 8px; color:var(--teal);} .boot p{color:var(--muted); font-size:14px; margin:6px 0;}
+@media (max-width:820px){
+  .layout{flex-direction:column;}
+  .rail{position:static; width:100%; max-height:none; display:flex; flex-wrap:wrap; gap:6px; padding:12px 16px;}
+  .rail .grp{margin:0; width:100%;} .rail .grp h2{margin:6px 0 4px;}
+  .rail .lvl.active{background:var(--teal); color:#06251a;} .rail .lvl.active .dot{border-color:#06251a;}
+  .main{border-left:none; border-top:1px solid var(--border); padding:18px 16px 80px;}
+  .diff{grid-template-columns:1fr;}
+  .mapwrap{padding:20px 14px 70px;}
+  .worlds{grid-template-columns:1fr; gap:12px;}
+  .wcard .wsub{min-height:0;}
+  textarea#editor{font-size:16px;}   /* >=16px stops iOS auto-zoom on focus */
+  .predict input{font-size:16px;}
+  .jump{max-width:100%;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="kicker">Cora · Learn to Code</div>
+  <h1 id="topttl">Learn Python &amp; <span class="accent">TypeScript</span></h1>
+  <div class="barwrap">
+    <div class="progbar"><span id="progfill"></span></div>
+    <div class="progcount"><span id="progdone">0</span> / <span id="progtot">0</span> levels</div>
+  </div>
+</div>
+
+<!-- MAP VIEW -->
+<div id="view-map" class="mapwrap" style="display:none;"></div>
+
+<!-- PLAY VIEW -->
+<div id="view-play" class="layout" style="display:none;">
+  <nav class="rail" id="rail"></nav>
+  <main class="main">
+    <span class="backbtn" id="back">← Worlds</span>
+    <select id="jump" class="jump" aria-label="Jump to any lesson"></select>
+    <div class="difftoggle" id="difftoggle"><button data-d="easy">Easy</button><button data-d="medium">Medium</button><button data-d="hard">Hard</button></div>
+    <div class="crumb" id="crumb"></div>
+    <div class="lvl-head"><h2 id="lvl-title"></h2><span class="chip arch" id="lvl-arch"></span></div>
+    <div style="margin-top:8px;"><span class="chip concept" id="lvl-concept"></span></div>
+    <div class="card brief" id="brief"></div>
+    <div class="predict" id="predict">
+      <label id="predict-label"></label>
+      <input id="predict-input" type="text" autocomplete="off" spellcheck="false" placeholder="Commit to an answer before you run...">
+      <div class="pmsg" id="predict-msg"></div>
+    </div>
+    <div class="editor-wrap">
+      <div class="editor-label">your code:</div>
+      <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+    </div>
+    <div class="btnrow">
+      <button class="run" id="btn-run">▶ Run</button>
+      <button class="ghost" id="btn-reset">Reset</button>
+      <button class="ghost" id="btn-hint">Hint</button>
+      <span class="kbd">tip: press Ctrl/⌘ + Enter to run</span>
+    </div>
+    <div class="card brief" id="hintbox" style="display:none; border-left-color:var(--green);"></div>
+    <div class="out" id="out"><div class="out-head" id="out-head"></div><div class="out-body" id="out-body"></div></div>
+    <div class="card why" id="why"></div>
+    <div class="card fieldnotes" id="fieldnotes" style="display:none;"></div>
+    <div class="nav"><button class="ghost" id="btn-prev">← Previous</button><button class="next" id="btn-next">Next →</button></div>
+    <div class="foot-link" id="footlink"></div>
+  </main>
+</div>
+
+<div class="boot" id="boot">
+  <div class="bx">
+    <div class="spin"></div>
+    <h3>Booting Python…</h3>
+    <p>The first run downloads Python (about 10-15 MB) and runs it entirely inside your browser. Usually a few seconds on a normal connection — then it's instant for the rest of your session.</p>
+    <p>Needs an internet connection the first time only.</p>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// GRADER — copied VERBATIM from the verified harness (ltc_verify_v3.py).
+// Runs inside Pyodide (CPython 3.12), identical to local python3.
+// ============================================================
+const GRADER_SRC = `
+import ast, io, contextlib, json, re, tokenize, sys
+
+_LOOP_NODES = (ast.For, ast.While, ast.AsyncFor, ast.comprehension)
+_STEP_LIMIT = 2000000
+
+def _count_nodes(tree, req):
+    minc = req.get("min", 1)
+    count = 0
+    if req.get("node") == "Assign":
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Assign):
+                for t in n.targets:
+                    count += sum(1 for x in ast.walk(t) if isinstance(x, ast.Name))
+        return count >= minc
+    for n in ast.walk(tree):
+        if "node" in req:
+            if type(n).__name__ == req["node"]:
+                if "op" in req:
+                    op = getattr(n, "op", None)
+                    ops = getattr(n, "ops", None)
+                    if op is not None:
+                        if type(op).__name__ != req["op"]:
+                            continue
+                    elif ops:
+                        if not any(type(o).__name__ == req["op"] for o in ops):
+                            continue
+                    else:
+                        continue
+                count += 1
+        elif "call" in req:
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == req["call"]:
+                count += 1
+        elif "method" in req:
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == req["method"]:
+                count += 1
+    return count >= minc
+
+def _has_comment(src):
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(src).readline):
+            if tok.type == tokenize.COMMENT:
+                return True
+    except Exception:
+        pass
+    return False
+
+def evaluate(src, spec):
+    spec = json.loads(spec) if isinstance(spec, str) else spec
+    try:
+        compiled = compile(src, "<lesson>", "exec")
+    except SyntaxError as e:
+        return json.dumps({"ok": False, "stdout": "", "errorType": "syntax",
+            "errorName": "SyntaxError",
+            "errorMsg": "{} (line {})".format(e.msg, e.lineno or "?"),
+            "failures": [{"kind": "syntax",
+                "msg": "Python could not even read this line. That's a SyntaxError - a typo in the structure (a missing quote, bracket, or colon). Find it and try again."}]})
+    tree = ast.parse(src)
+    if not spec.get("allowLoops") and any(isinstance(n, _LOOP_NODES) for n in ast.walk(tree)):
+        return json.dumps({"ok": False, "stdout": "", "errorType": "blocked",
+            "errorName": "NoLoopsYet", "errorMsg": "",
+            "failures": [{"kind": "noloop",
+                "msg": "No loops needed for this one. Loops unlock in World 3 - this level is solvable without for or while."}]})
+    buf = io.StringIO()
+    ns = {}
+    steps = [0]
+    def _trace(frame, event, arg):
+        steps[0] += 1
+        if steps[0] > _STEP_LIMIT:
+            raise RuntimeError("This ran too long - almost always an endless loop. Make sure something inside the loop moves toward its end (or that a while-condition eventually becomes False).")
+        return _trace
+    try:
+        sys.settrace(_trace)
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            exec(compiled, ns)
+    except Exception as e:
+        return json.dumps({"ok": False, "stdout": buf.getvalue(), "errorType": "runtime",
+            "errorName": type(e).__name__, "errorMsg": str(e),
+            "failures": [{"kind": "runtime", "msg": "{}: {}".format(type(e).__name__, e)}]})
+    finally:
+        sys.settrace(None)
+    out = buf.getvalue()
+    failures = []
+    if "stdout" in spec:
+        if out.strip() != spec["stdout"].strip():
+            failures.append({"kind": "stdout", "expected": spec["stdout"], "actual": out})
+    for req in spec.get("require", []):
+        if not _count_nodes(tree, req):
+            failures.append({"kind": "require", "msg": req.get("msg", "Missing a required piece.")})
+    for fc in spec.get("forbidConst", []):
+        val = fc["value"]
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Constant) and type(n.value) == type(val) and n.value == val:
+                failures.append({"kind": "forbid", "msg": fc.get("msg", "Don't hard-code the answer.")})
+                break
+    if spec.get("requireComment"):
+        if not _has_comment(src):
+            failures.append({"kind": "comment", "msg": "Add a real comment - a line (or end of a line) starting with #."})
+    return json.dumps({"ok": len(failures) == 0, "stdout": out, "errorType": None, "failures": failures})
+`;
+
+// ============================================================
+// WORLDS + LEVELS
+// ============================================================
+const WORLDS = [
+ { id:"py-w1", track:"python", runtime:"python", num:"World 1", status:"ready",
+   title:"Data & Values", subtitle:"print, variables, strings, numbers & booleans — the raw material everything else uses.",
+   levels:[
+  { id:"1.1", lesson:1, lessonTitle:"How code runs", lessonHref:"python/01-how-code-runs.html",
+    title:"Your first line", archetype:"write", concept:"print() shows a value",
+    brief:`Welcome to World 1 — the foundation everything else is built on: the values your code stores and shows. First trick: <code>print(...)</code> displays whatever you put in the parentheses. Make Python display exactly: <code>Cora is live</code>.`,
+    starter:`print(  )  # make Python show:  Cora is live`,
+    spec:{stdout:"Cora is live", require:[{call:"print"}]},
+    hint:`Put the text in quotes inside print: <code>print("Cora is live")</code>.`,
+    why:`That round trip — an instruction goes in, a result comes out — <b>is</b> the whole of programming. <code>print()</code> is simply how code talks back to you.`,
+    solution:`print("Cora is live")` },
+  { id:"1.2", lesson:1, lessonTitle:"How code runs", lessonHref:"python/01-how-code-runs.html",
+    title:"Python is your calculator", archetype:"write", concept:"let the machine do the math",
+    brief:`Don't work out 17 × 23 in your head. Make Python compute it and print the answer. (Multiplication is <code>*</code>.)`,
+    starter:`print(  )  # multiply 17 by 23 inside print`,
+    spec:{stdout:"391", require:[{node:"BinOp",op:"Mult",msg:"Use * to multiply — don't just type the answer."}], forbidConst:[{value:391,msg:"Let Python do the math — don't type 391 yourself."},{value:"391",msg:"Don't hard-code 391 as text either — actually multiply 17 by 23."}]},
+    hint:`Put the calculation inside print: <code>print(17 * 23)</code>.`,
+    why:`Offloading arithmetic to the machine is the whole point. <code>*</code> is multiply, <code>/</code> divide, <code>**</code> power. You describe the calculation; Python runs it.`,
+    solution:`print(17 * 23)` },
+  { id:"1.3", lesson:1, lessonTitle:"How code runs", lessonHref:"python/01-how-code-runs.html",
+    title:"Notes the computer ignores", archetype:"fill", concept:"# comments are skipped",
+    brief:`Anything after a <code>#</code> is a comment — a note for humans that Python ignores. Make this print <code>running</code>, and add a comment of your own (anywhere) explaining the line.`,
+    starter:`print("running")`,
+    spec:{stdout:"running", require:[{call:"print"}], requireComment:true},
+    hint:`Add <code># your note</code> at the end of the line, or a <code># note</code> line above it.`,
+    why:`Comments are how code explains <i>why</i> it exists — Cora's files are full of them. Python runs the code and skips the notes entirely.`,
+    solution:`# show the current status\nprint("running")  # this line does the printing` },
+  { id:"1.4", lesson:1, lessonTitle:"How code runs", lessonHref:"python/01-how-code-runs.html",
+    title:"Read the error, then fix it", archetype:"fix", concept:"errors are signposts",
+    brief:`This line is broken — the closing quote is missing. <b>Run it first</b> to see the error Python gives you, then fix it so it prints <code>oops</code>.`,
+    starter:`print("oops)`,
+    spec:{stdout:"oops", require:[{call:"print"}]},
+    hint:`A string needs a quote at BOTH ends. Add the missing <code>"</code> just before the <code>)</code>.`,
+    why:`A <b>SyntaxError</b> means Python couldn't even read your line — almost always a missing quote, bracket, or colon. The error message names the problem. Reading errors is a core skill, not a sign you failed.`,
+    solution:`print("oops")` },
+  { id:"2.1", lesson:2, lessonTitle:"Variables & types", lessonHref:"python/02-variables-and-types.html",
+    title:"A named box", archetype:"write", concept:"name = value stores a value",
+    brief:`A variable is a named box that holds a value: <code>name = value</code>. Store the text <code>Riverside</code> in a box called <code>site</code>, store <code>100</code> in <code>max_uploads</code>, then print both.`,
+    starter:`# site = ...\n# max_uploads = ...\n`,
+    spec:{stdout:"Riverside\n100", require:[{node:"Assign",min:2,msg:"Create two variables (two named boxes)."},{call:"print"}]},
+    hint:`<code>site = "Riverside"</code>, then <code>max_uploads = 100</code>, then <code>print(site)</code> and <code>print(max_uploads)</code>.`,
+    why:`<code>=</code> means "put the right-hand value into the box on the left" — not "equals" like in math. <b>This is thing #1 of the six things all code does:</b> storing values in named boxes — the foundation everything else builds on.`,
+    solution:`site = "Riverside"\nmax_uploads = 100\nprint(site)\nprint(max_uploads)` },
+  { id:"2.2", lesson:2, lessonTitle:"Variables & types", lessonHref:"python/02-variables-and-types.html",
+    title:"Reassigning a box", archetype:"predict", concept:"right side first, then store",
+    brief:`You can change what's in a box by assigning again. <b>Write your prediction in the box first</b> (Run stays locked until you do), then run and compare. Think carefully about the <i>order</i> things happen in.`,
+    starter:`score = 10\nscore = score + 5\nprint(score)`,
+    predict:"What number will print?",
+    spec:{stdout:"15", require:[{node:"BinOp",op:"Add",msg:"Keep the score + 5 calculation."}], forbidConst:[{value:15,msg:"Let Python work it out — don't replace the code with 15."}]},
+    hint:`Read the middle line right-to-left: first compute <code>score + 5</code> (which is <code>10 + 5</code>), THEN store the result back into <code>score</code>.`,
+    why:`<code>score = score + 5</code> looks impossible in math, but here <code>=</code> is storage: Python works out the right side (15) first, then drops it back into the box. Updating a running value like this is everywhere in real code.`,
+    solution:`score = 10\nscore = score + 5\nprint(score)` },
+  { id:"2.3", lesson:2, lessonTitle:"Variables & types", lessonHref:"python/02-variables-and-types.html",
+    title:"Ask Python the type", archetype:"write", concept:"every value has a type",
+    brief:`Every value has a <i>type</i> — text is <code>str</code>, whole numbers <code>int</code>, decimals <code>float</code>. Make Python tell you the type of <code>3.5</code>.`,
+    starter:`print(  )  # ask for the type of 3.5`,
+    spec:{stdout:"<class 'float'>", require:[{call:"type",msg:"Use type(...) to ask Python."},{call:"print"}], forbidConst:[{value:"<class 'float'>",msg:"Don't print the answer as text — ask type(3.5) for it."}]},
+    hint:`Wrap the value in <code>type(...)</code>: <code>print(type(3.5))</code>.`,
+    why:`<code>3.5</code> is a <code>float</code> (a decimal). Types matter because what you can do depends on them — you can add two numbers, but adding a number to text errors. <code>type()</code> is how you check.`,
+    solution:`print(type(3.5))` },
+  { id:"2.4", lesson:2, lessonTitle:"Variables & types", lessonHref:"python/02-variables-and-types.html",
+    title:"An illegal name", archetype:"fix", concept:"names can't start with a digit",
+    brief:`This code names a variable <code>2name</code> — but names can't start with a number. Run it to see the error, then rename the box to something legal (keep the value and the print working).`,
+    starter:`2name = "x"\nprint(2name)`,
+    spec:{stdout:"x", require:[{node:"Assign"},{call:"print"}]},
+    hint:`Move the number to the end: <code>name2</code>. Rename it in BOTH places.`,
+    why:`Names must start with a letter or underscore — no leading digits, no spaces, no dashes. Python uses <code>snake_case</code> (lowercase with underscores). <code>2name</code> breaks the rule, so Python rejects the whole line.`,
+    solution:`name2 = "x"\nprint(name2)` },
+  { id:"3.1", lesson:3, lessonTitle:"Strings & f-strings", lessonHref:"python/03-strings.html",
+    title:"Plug values into text", archetype:"fill", concept:"f-strings: f\"...{var}...\"",
+    brief:`An f-string drops variables straight into text: put <code>f</code> before the quote, then <code>{variable}</code> inside. Print exactly <code>Riverside has 12 documents</code> — using the variables, not by typing the whole sentence.`,
+    starter:`site = "Riverside"\ncount = 12\nprint(  )  # use an f-string with {site} and {count}`,
+    spec:{stdout:"Riverside has 12 documents", require:[{node:"JoinedStr",msg:"Use an f-string: f\"...{var}...\""},{call:"print"}]},
+    hint:`<code>print(f"{site} has {count} documents")</code>`,
+    why:`f-strings are everywhere in Cora — log lines, error messages, AI prompts. Read <code>f"...{x}..."</code> as "this text with the value of x plugged in." Far cleaner than gluing strings with <code>+</code>.`,
+    solution:`site = "Riverside"\ncount = 12\nprint(f"{site} has {count} documents")` },
+  { id:"3.2", lesson:3, lessonTitle:"Strings & f-strings", lessonHref:"python/03-strings.html",
+    title:"Math inside the braces", archetype:"write", concept:"compute inside { }",
+    brief:`You can do math right inside an f-string's braces. With <code>price = 300</code>, print <code>Two bundles cost $600</code> by computing <code>price * 2</code> inside the f-string — don't type 600.`,
+    starter:`price = 300\nprint(  )`,
+    spec:{stdout:"Two bundles cost $600", require:[{node:"JoinedStr",msg:"Use an f-string."},{node:"FormattedValue",msg:"Put a {computed value} inside the f-string — not just literal text."},{node:"BinOp",op:"Mult",msg:"Do the math (price * 2) inside the braces — don't type 600."}], forbidConst:[{value:600,msg:"Compute it from price — don't type 600."}]},
+    hint:`<code>print(f"Two bundles cost \${price * 2}")</code> — the first <code>$</code> is just text; the <code>{price * 2}</code> gets computed.`,
+    why:`Whatever's inside <code>{}</code> gets evaluated, not just plain variables. <code>{price * 2}</code> runs the math and drops the result in. The leading <code>$</code> is literal text — only braces are special.`,
+    solution:`price = 300\nprint(f"Two bundles cost \${price * 2}")` },
+  { id:"3.3", lesson:3, lessonTitle:"Strings & f-strings", lessonHref:"python/03-strings.html",
+    title:"Chain the tools", archetype:"fill", concept:"string methods, chained with dots",
+    brief:`Strings come with built-in tools you call with a dot: <code>.strip()</code> removes surrounding spaces, <code>.upper()</code> capitalises. Starting from <code>messy</code>, print it stripped AND uppercased — in one line, by chaining.`,
+    starter:`messy = "  Cora  "\nprint(  )  # strip the spaces, then upper-case it`,
+    spec:{stdout:"CORA", require:[{method:"strip",msg:"Use .strip() to remove the spaces."},{method:"upper",msg:"Use .upper() to capitalise."}], forbidConst:[{value:"CORA",msg:"Don't hard-code CORA — transform the messy text with the methods."}]},
+    hint:`Chain them left to right: <code>messy.strip().upper()</code>.`,
+    why:`<code>.strip()</code> hands back a new string; <code>.upper()</code> then runs on that result. The dot means "use the tool attached to this value." Chaining reads left-to-right, each step feeding the next.`,
+    solution:`messy = "  Cora  "\nprint(messy.strip().upper())` },
+  { id:"3.4", lesson:3, lessonTitle:"Strings & f-strings", lessonHref:"python/03-strings.html",
+    title:"What's inside?", archetype:"write", concept:"`in` checks, len() counts",
+    brief:`<code>in</code> asks whether one piece of text appears inside another (giving True/False). <code>len()</code> counts characters. First print whether <code>"protocol"</code> appears in <code>"the protocol document"</code>, then print the length of <code>"Cora"</code>.`,
+    starter:`# line 1: print the containment check\n# line 2: print the length of "Cora"\n`,
+    spec:{stdout:"True\n4", require:[{node:"Compare",op:"In",msg:"Use the `in` keyword for the first line."},{call:"len"}]},
+    hint:`<code>print("protocol" in "the protocol document")</code> then <code>print(len("Cora"))</code>.`,
+    why:`<code>in</code> is how code asks "does this contain that?" — used constantly for checks. <code>len()</code> measures size (here, 4 characters). Both hand back a value you can print or make a decision on.`,
+    solution:`print("protocol" in "the protocol document")\nprint(len("Cora"))` },
+  { id:"4.1", lesson:4, lessonTitle:"Numbers & booleans", lessonHref:"python/04-numbers-and-booleans.html",
+    title:"The remainder trick", archetype:"write", concept:"% gives the remainder",
+    brief:`<code>%</code> (modulo) gives the <i>remainder</i> of a division. An even number has remainder 0 when divided by 2. Print the result of <code>18 % 2</code> to check whether 18 is even.`,
+    starter:`print(  )  # 18 modulo 2`,
+    spec:{stdout:"0", require:[{node:"BinOp",op:"Mod",msg:"Use the % (modulo) operator, not // or anything else."}]},
+    hint:`The modulo operator is <code>%</code>: <code>print(18 % 2)</code>.`,
+    why:`<code>18 % 2</code> is 0, so 18 is even. <code>%</code> powers "is this divisible by N?" and "every Nth item" all over real code — far more useful than it first looks.`,
+    solution:`print(18 % 2)` },
+  { id:"4.2", lesson:4, lessonTitle:"Numbers & booleans", lessonHref:"python/04-numbers-and-booleans.html",
+    title:"Comparisons give True/False", archetype:"predict", concept:"== compares; case matters",
+    brief:`Comparing two things hands back a boolean (True/False). <b>Write your prediction first</b> (Run is locked until you do), then run and compare — this one trips people up.`,
+    starter:`print("abc" == "ABC")`,
+    predict:"True or False?",
+    spec:{stdout:"False", require:[{node:"Compare",msg:"compare with =="}]},
+    hint:`<code>==</code> asks "are these <i>exactly</i> equal?" Are lowercase and uppercase letters the same text?`,
+    why:`It's <b>False</b> — strings are case-sensitive, so <code>"abc"</code> and <code>"ABC"</code> are different. Note <code>==</code> (two equals) means "compare"; <code>=</code> (one equals) means "store." Mixing them up is the most common beginner bug there is.`,
+    solution:`print("abc" == "ABC")` },
+  { id:"4.3", lesson:4, lessonTitle:"Numbers & booleans", lessonHref:"python/04-numbers-and-booleans.html",
+    title:"Both must be true", archetype:"fix", concept:"`and` needs both sides true",
+    brief:`<code>and</code> is True only when BOTH sides are true. This checks someone is 18+ AND has consent — but it prints False because consent is missing. Change one value so it prints <code>True</code> (keep the <code>and</code> check).`,
+    starter:`age = 20\nhas_consent = False\nprint(age >= 18 and has_consent)`,
+    spec:{stdout:"True", require:[{node:"BoolOp",op:"And",msg:"Keep the `and` joining both conditions."},{node:"Compare"}]},
+    hint:`They're already 20 (so 18+ is fine). The blocker is <code>has_consent = False</code>. Flip it to <code>True</code>.`,
+    why:`<code>and</code> is strict — both conditions must hold. <code>age >= 18</code> is already True, so flipping consent to True makes the whole expression True. (<code>or</code> would need only one side; <code>not</code> flips a value.)`,
+    solution:`age = 20\nhas_consent = True\nprint(age >= 18 and has_consent)` },
+  { id:"4.4", lesson:4, lessonTitle:"Numbers & booleans", lessonHref:"python/04-numbers-and-booleans.html",
+    title:"Truthiness", archetype:"predict", concept:"empty things are 'falsy'",
+    brief:`Python treats some non-boolean values as True or False in a yes/no context. Empty things are "falsy." <b>Write your prediction first</b> (Run is locked until you do): what does <code>bool("")</code> (an empty string) give?`,
+    starter:`print(bool(""))`,
+    predict:"True or False?",
+    spec:{stdout:"False", require:[{call:"bool",msg:"use bool(...)"}]},
+    hint:`An empty string has nothing in it. Empty = falsy.`,
+    why:`Empty string <code>""</code>, <code>0</code>, empty list <code>[]</code>, and <code>None</code> are all "falsy" — treated as False. Anything with content is "truthy." This is why real code writes <code>if results:</code> instead of <code>if len(results) > 0:</code> — same meaning, cleaner.`,
+    solution:`print(bool(""))` },
+ ]},
+
+ { id:"py-w2", track:"python", runtime:"python", num:"World 2", status:"ready",
+   title:"Collections", subtitle:"Lists keep things in order; dictionaries look things up by name. Master both and you can read most of any codebase.",
+   levels:[
+  { id:"5.1", lesson:5, lessonTitle:"Lists", lessonHref:"python/05-lists.html",
+    title:"Reach into a list", archetype:"write", concept:"index from 0; -1 is last",
+    brief:`Square brackets <code>[ ]</code> make a list — items in order. Grab one by its position with <code>list[n]</code>, and <b>counting starts at 0</b> (so the third item lives at index <code>2</code>, not 3). Print the first animal, the third, and the last (use <code>-1</code>).`,
+    starter:`animals = ["Fox", "Owl", "Swan", "Dove"]\n# print the first, the third, and the last (use -1)`,
+    spec:{stdout:"Fox\nSwan\nDove", require:[{node:"List",msg:"Keep the list."},{node:"Subscript",min:3,msg:"Use indexing (square brackets) to pull each one out."}]},
+    hint:`<code>animals[0]</code> is the first, <code>animals[2]</code> the third, <code>animals[-1]</code> the last.`,
+    why:`The first item is position <code>0</code>, not 1 — so a 4-item list has positions 0 to 3. <code>-1</code> is a shortcut for "the last one." This zero-indexing trips up every beginner exactly once; now it's behind you.`,
+    solution:`animals = ["Fox", "Owl", "Swan", "Dove"]\nprint(animals[0])\nprint(animals[2])\nprint(animals[-1])` },
+  { id:"5.2", lesson:5, lessonTitle:"Lists", lessonHref:"python/05-lists.html",
+    title:"Change the list", archetype:"write", concept:"lists change in place",
+    brief:`Lists can change. <code>.append(x)</code> adds to the end; <code>list[0] = x</code> replaces an item; <code>len(list)</code> counts. Add <code>"Heron"</code> to the end, change the first item to <code>"Wren"</code>, then print the list and its length.`,
+    starter:`animals = ["Fox", "Owl", "Swan", "Dove"]\n# append "Heron", change the first item to "Wren", then print the list and its length`,
+    spec:{stdout:"['Wren', 'Owl', 'Swan', 'Dove', 'Heron']\n5", require:[{method:"append",msg:"Use .append() to add to the end."},{call:"len",msg:"Use len() for the count."}]},
+    hint:`<code>animals.append("Heron")</code>, then <code>animals[0] = "Wren"</code>, then <code>print(animals)</code> and <code>print(len(animals))</code>.`,
+    why:`Unlike a string (which hands back a new copy), a list changes <i>in place</i> — append and index-assignment modify the original. Printing a list shows its <code>[...]</code> form; <code>len()</code> tells you how many items it holds.`,
+    solution:`animals = ["Fox", "Owl", "Swan", "Dove"]\nanimals.append("Heron")\nanimals[0] = "Wren"\nprint(animals)\nprint(len(animals))` },
+  { id:"5.3", lesson:5, lessonTitle:"Lists", lessonHref:"python/05-lists.html",
+    title:"Grab a range", archetype:"fill", concept:"slicing: end is excluded",
+    brief:`A slice <code>list[start:end]</code> gives you a sub-list — and the <b>end position is not included</b>. From these five numbers, print just the middle three: <code>[20, 30, 40]</code>.`,
+    starter:`nums = [10, 20, 30, 40, 50]\nprint(  )  # slice out the middle three: [20, 30, 40]`,
+    spec:{stdout:"[20, 30, 40]", require:[{node:"Subscript",msg:"Index into nums."},{node:"Slice",msg:"Use a slice nums[a:b], not a new list."}]},
+    hint:`Start at position 1, stop before position 4: <code>nums[1:4]</code>.`,
+    why:`<code>nums[1:4]</code> takes positions 1, 2, 3 — the <code>4</code> is the stop point, not included. That "end-excluded" rule is consistent everywhere in Python (it's also why <code>range(1, 11)</code> stops at 10).`,
+    solution:`nums = [10, 20, 30, 40, 50]\nprint(nums[1:4])` },
+  { id:"5.4", lesson:5, lessonTitle:"Lists", lessonHref:"python/05-lists.html",
+    title:"Read the error", archetype:"fix", concept:"IndexError = past the end",
+    brief:`This asks for position 99 — which doesn't exist in a 4-item list. <b>Run it first</b> to read the <code>IndexError</code>, then fix it to print the LAST animal instead.`,
+    starter:`animals = ["Fox", "Owl", "Swan", "Dove"]\nprint(animals[99])`,
+    spec:{stdout:"Dove", require:[{node:"Subscript",msg:"Keep the indexing — just fix the position."}]},
+    hint:`There's no position 99. The last item is <code>animals[-1]</code> (or <code>animals[3]</code>).`,
+    why:`<code>IndexError: list index out of range</code> means you asked for a position the list doesn't have. The list has positions 0-3; 99 is way past the end. Errors like this are precise — they tell you exactly what went wrong.`,
+    solution:`animals = ["Fox", "Owl", "Swan", "Dove"]\nprint(animals[-1])` },
+  { id:"6.1", lesson:6, lessonTitle:"Dictionaries", lessonHref:"python/06-dictionaries.html",
+    title:"Look up by name", archetype:"write", concept:"dicts map key → value",
+    brief:`A dictionary uses curly braces <code>{ }</code> and stores <code>key: value</code> pairs — you look things up by <i>name</i> instead of position. Print the site's name and its patient count, each by its key.`,
+    starter:`site = {"name": "Riverside", "patients": 40}\n# print the name and the patient count, by key`,
+    spec:{stdout:"Riverside\n40", require:[{node:"Dict",msg:"Keep the dictionary."},{node:"Subscript",min:2,msg:"Look up each value by its key, e.g. site[\"name\"]."}]},
+    hint:`<code>site["name"]</code> and <code>site["patients"]</code>.`,
+    why:`A list answers "what's at position 3?"; a dict answers "what's the value for <i>this name</i>?" — like a real dictionary mapping a word to its meaning. This is how Cora stores most of its structured data.`,
+    solution:`site = {"name": "Riverside", "patients": 40}\nprint(site["name"])\nprint(site["patients"])` },
+  { id:"6.2", lesson:6, lessonTitle:"Dictionaries", lessonHref:"python/06-dictionaries.html",
+    title:"Add and change", archetype:"write", concept:"set a key by assignment",
+    brief:`Assigning to a key adds it (or changes it if it already exists): <code>d["key"] = value</code>. Add an <code>"active"</code> key set to <code>True</code>, change <code>"patients"</code> to <code>41</code>, then print the whole dict.`,
+    starter:`site = {"name": "Riverside", "patients": 40}\n# add an "active" key (True), change "patients" to 41, then print the whole dict`,
+    spec:{stdout:"{'name': 'Riverside', 'patients': 41, 'active': True}", require:[{node:"Subscript",min:2,msg:"Set each key with site[\"key\"] = value."}]},
+    hint:`<code>site["active"] = True</code>, then <code>site["patients"] = 41</code>, then <code>print(site)</code>.`,
+    why:`One syntax does double duty: <code>site["active"] = True</code> creates a new key (it didn't exist), while <code>site["patients"] = 41</code> overwrites one that did. The dict keeps its keys in the order you added them.`,
+    solution:`site = {"name": "Riverside", "patients": 40}\nsite["active"] = True\nsite["patients"] = 41\nprint(site)` },
+  { id:"6.3", lesson:6, lessonTitle:"Dictionaries", lessonHref:"python/06-dictionaries.html",
+    title:"Look it up safely", archetype:"write", concept:".get() avoids KeyError",
+    brief:`Asking for a key that doesn't exist (<code>site["email"]</code>) <b>crashes</b> with a <code>KeyError</code>. The safe way is <code>.get(key, default)</code>, which returns your fallback instead of crashing. Safely look up <code>"email"</code>, returning <code>none on file</code> if it's missing.`,
+    starter:`site = {"name": "Riverside", "patients": 40}\nprint(  )  # safely get "email", or "none on file" if missing`,
+    spec:{stdout:"none on file", require:[{method:"get",msg:"Use .get(key, default) for the safe lookup."}]},
+    hint:`<code>site.get("email", "none on file")</code>.`,
+    why:`You'll see <code>.get()</code> all over Cora precisely because data from the outside world (API requests, AI responses) might be missing a key. <code>d["x"]</code> crashes on a missing key; <code>d.get("x", fallback)</code> stays calm and hands you the fallback.`,
+    solution:`site = {"name": "Riverside", "patients": 40}\nprint(site.get("email", "none on file"))` },
+  { id:"6.4", lesson:6, lessonTitle:"Dictionaries", lessonHref:"python/06-dictionaries.html",
+    title:"Walk through it", archetype:"predict", concept:".items() gives key + value",
+    brief:`<span style="color:var(--amber)">Loop preview — you'll WRITE loops in World 3; here you just read one.</span> <code>.items()</code> hands you both the key and value of each pair. <b>Predict the two lines this prints</b> (Run unlocks once you guess), then run it.`,
+    starter:`site = {"name": "Riverside", "patients": 40}\nfor key, value in site.items():\n    print(f"{key}: {value}")`,
+    predict:"What two lines will it print? (your best guess)",
+    spec:{stdout:"name: Riverside\npatients: 40", allowLoops:true, require:[{node:"For",msg:"Use a for loop over the pairs."},{method:"items",msg:"Use site.items() to get key and value together."}]},
+    hint:`Each pass pulls one pair: first <code>name</code> / <code>Riverside</code>, then <code>patients</code> / <code>40</code> — printed as <code>key: value</code>.`,
+    why:`<code>for key, value in site.items():</code> walks every pair, unpacking the key and value together each pass. This is the standard way to read a whole dictionary — a preview of the loops you'll WRITE all through World 3.`,
+    solution:`site = {"name": "Riverside", "patients": 40}\nfor key, value in site.items():\n    print(f"{key}: {value}")` },
+ ]},
+
+ { id:"py-w3", track:"python", runtime:"python", num:"World 3", status:"ready",
+   title:"Control Flow", subtitle:"Where programs stop being lists of steps and start being logic: choosing what to do, and doing it for every item. Loops unlock here.",
+   levels:[
+  { id:"7.1", lesson:7, lessonTitle:"Conditionals", lessonHref:"python/07-conditionals.html",
+    title:"Make a decision", archetype:"write", concept:"if / else",
+    brief:`<code>if</code> runs a block only when its condition is True; <code>else</code> is the fallback. Note the colon and the indented block. With <code>uploads = 0</code>, print <code>empty</code> if uploads is 0, otherwise print <code>has docs</code>.`,
+    starter:`uploads = 0\n# print "empty" if uploads is 0, otherwise "has docs"`,
+    spec:{stdout:"empty", require:[{node:"If",msg:"Use an if/else to decide."}]},
+    hint:`<code>if uploads == 0:</code> then an indented <code>print("empty")</code>, then <code>else:</code> then an indented <code>print("has docs")</code>. (<code>if not uploads:</code> works too — empty/zero is falsy.)`,
+    why:`The condition after <code>if</code> is just a boolean (World 1). The <b>indentation</b> tells Python which lines are "inside" the if — Python has no curly braces, so spacing is the structure.`,
+    solution:`uploads = 0\nif uploads == 0:\n    print("empty")\nelse:\n    print("has docs")` },
+  { id:"7.2", lesson:7, lessonTitle:"Conditionals", lessonHref:"python/07-conditionals.html",
+    title:"Cora's confidence logic", archetype:"write", concept:"if / elif / else; first match wins",
+    brief:`<code>elif</code> ("else if") checks another condition when the first was False. Recreate Cora's real confidence label: with <code>score = 0.62</code>, print <code>HIGH</code> if score is 0.75+, <code>MEDIUM</code> if 0.50+, otherwise <code>LOW</code>.`,
+    starter:`score = 0.62\n# print HIGH if score >= 0.75, MEDIUM if >= 0.50, otherwise LOW`,
+    spec:{stdout:"MEDIUM", require:[{node:"If",min:2,msg:"Use if / elif / else (that's two if-checks)."},{node:"Compare",min:2,msg:"You need two comparisons: >= 0.75 and >= 0.50."}]},
+    hint:`<code>if score >= 0.75:</code> → HIGH, <code>elif score >= 0.50:</code> → MEDIUM, <code>else:</code> → LOW.`,
+    why:`Read it top to bottom like a flowchart: <b>only the first matching branch runs</b>, then Python skips the rest. <code>0.62</code> isn't 0.75+, but it is 0.50+, so it lands on MEDIUM. This exact shape turns a score into the HIGH/MEDIUM/LOW you see in Cora.`,
+    solution:`score = 0.62\nif score >= 0.75:\n    print("HIGH")\nelif score >= 0.50:\n    print("MEDIUM")\nelse:\n    print("LOW")` },
+  { id:"7.3", lesson:7, lessonTitle:"Conditionals", lessonHref:"python/07-conditionals.html",
+    title:"Order is logic", archetype:"fix", concept:"broad checks come after narrow",
+    brief:`This is the same confidence logic, but <b>buggy</b>: with <code>score = 0.9</code> it prints <code>MEDIUM</code>, not <code>HIGH</code>. Run it, see the bug, then fix the <i>order</i> of the checks so 0.9 correctly prints <code>HIGH</code>.`,
+    starter:`score = 0.9\nif score >= 0.50:\n    print("MEDIUM")\nelif score >= 0.75:\n    print("HIGH")\nelse:\n    print("LOW")`,
+    spec:{stdout:"HIGH", require:[{node:"If",min:2,msg:"Keep the if/elif structure — just reorder the checks."}]},
+    hint:`<code>0.9</code> is ≥ 0.50, so that branch matches first and wins. Put the <code>>= 0.75</code> check FIRST.`,
+    why:`Only the first true branch runs — so a broad check (<code>>= 0.50</code>) placed before a narrow one (<code>>= 0.75</code>) swallows everything and the narrow case is never reached. Order isn't cosmetic; it's the logic. This is a real bug pattern.`,
+    solution:`score = 0.9\nif score >= 0.75:\n    print("HIGH")\nelif score >= 0.50:\n    print("MEDIUM")\nelse:\n    print("LOW")` },
+  { id:"7.4", lesson:7, lessonTitle:"Conditionals", lessonHref:"python/07-conditionals.html",
+    title:"Handle the bad case first", archetype:"write", concept:"handle the special case first",
+    brief:`Real code often checks for the special case first and handles it immediately, instead of nesting everything. With <code>is_auditor = True</code>, print <code>no avatar</code> if they're an auditor, otherwise print <code>member</code>.`,
+    starter:`is_auditor = True\n# if they're an auditor, print "no avatar"; otherwise print "member"`,
+    spec:{stdout:"no avatar", require:[{node:"If",msg:"Use an if/else on is_auditor."}]},
+    hint:`<code>if is_auditor:</code> → <code>print("no avatar")</code>, <code>else:</code> → <code>print("member")</code>. (<code>is_auditor</code> is already a boolean, so no need for <code>== True</code>.)`,
+    why:`This "handle the exception first" shape is the <b>guard clause</b> — you'll see it everywhere in Cora. In real functions it's usually <code>if bad_case: return</code> right at the top (you'll write that in World 4), which keeps the rest of the code flat and readable.`,
+    solution:`is_auditor = True\nif is_auditor:\n    print("no avatar")\nelse:\n    print("member")` },
+  { id:"8.1", lesson:8, lessonTitle:"Loops", lessonHref:"python/08-loops.html",
+    title:"For each item", archetype:"write", concept:"for loops repeat per item",
+    brief:`A <code>for</code> loop runs its indented block once for every item in a collection. Read it literally: "for each <code>doc</code> in the list, do this." Loop over the three document types and print each one.`,
+    starter:`# loop over ["protocol", "ICF", "lab manual"] and print each one`,
+    spec:{stdout:"protocol\nICF\nlab manual", allowLoops:true, require:[{node:"For",msg:"Use a for loop — don't print them one by one."}]},
+    hint:`<code>for doc in ["protocol", "ICF", "lab manual"]:</code> then an indented <code>print(doc)</code>.`,
+    why:`The loop variable (<code>doc</code>) is yours to name — it holds the current item on each pass. This is the fifth of the six things all code does: <b>repeating work</b> without copy-pasting. Welcome to loops.`,
+    solution:`for doc in ["protocol", "ICF", "lab manual"]:\n    print(doc)` },
+  { id:"8.2", lesson:8, lessonTitle:"Loops", lessonHref:"python/08-loops.html",
+    title:"Build a total", archetype:"predict", concept:"a running total (accumulation)",
+    brief:`The most common loop shape: start a total at 0, then add each item as you go. <b>Write your prediction first</b> (Run is locked until you do): what's the sum of 1 through 5?`,
+    starter:`total = 0\nfor n in [1, 2, 3, 4, 5]:\n    total = total + n\nprint(total)`,
+    predict:"What total prints?",
+    spec:{stdout:"15", allowLoops:true, require:[{node:"For",msg:"Keep the loop."}], forbidConst:[{value:15,msg:"Let the loop add it up — don't replace it with 15."}]},
+    hint:`Walk the loop in your head: <code>total</code> starts at 0, then each pass adds the next number in order (1, then 2, then 3...). Track the running value as it goes.`,
+    why:`<code>total = total + n</code> updates a running value every pass — the reassignment idea from World 1, now inside a loop. "Start empty, add as you go" is the workhorse pattern behind huge amounts of real code.`,
+    solution:`total = 0\nfor n in [1, 2, 3, 4, 5]:\n    total = total + n\nprint(total)` },
+  { id:"8.3", lesson:8, lessonTitle:"Loops", lessonHref:"python/08-loops.html",
+    title:"Empty, then fill", archetype:"write", concept:"build a new list with append",
+    brief:`Another workhorse: start with an empty list and <code>.append()</code> to it each pass. Given <code>words</code>, build a NEW list holding the <i>length</i> of each word — expected <code>[3, 5, 2]</code>.`,
+    starter:`words = ["cat", "tiger", "ox"]\nlengths = []\n# loop over words; append the length of each to lengths, then print lengths`,
+    spec:{stdout:"[3, 5, 2]", allowLoops:true, require:[{node:"For",msg:"Use a loop."},{method:"append",msg:"Append to lengths each pass."},{call:"len",msg:"Use len(w) for each word's length."}]},
+    hint:`<code>for w in words:</code> then <code>lengths.append(len(w))</code>, then <code>print(lengths)</code> after the loop.`,
+    why:`"Make an empty list, loop, <code>.append()</code> as you go, use it at the end" — once you recognise this shape, huge chunks of real code become obvious: it's collecting results one item at a time.`,
+    solution:`words = ["cat", "tiger", "ox"]\nlengths = []\nfor w in words:\n    lengths.append(len(w))\nprint(lengths)` },
+  { id:"8.4", lesson:8, lessonTitle:"Loops", lessonHref:"python/08-loops.html",
+    title:"Loop and decide together", archetype:"write", concept:"loop + if = filter",
+    brief:`Put a loop and a conditional together to filter. <code>range(1, 11)</code> gives the numbers 1 to 10 (end excluded, remember). Loop over them and print only the <b>even</b> ones (use <code>%</code> to test even).`,
+    starter:`# loop over range(1, 11) and print only the even numbers (n % 2 == 0)`,
+    spec:{stdout:"2\n4\n6\n8\n10", allowLoops:true, require:[{node:"For",msg:"Loop over the range."},{node:"If",msg:"Use an if to pick the even ones."},{node:"BinOp",op:"Mod",msg:"Test even with % (n % 2 == 0)."},{call:"range",msg:"Use range(1, 11)."}]},
+    hint:`<code>for n in range(1, 11):</code> then <code>if n % 2 == 0:</code> then <code>print(n)</code> — each more indented than the last.`,
+    why:`This recombines all of World 3: a loop to repeat, an <code>if</code> to decide, and <code>%</code> from World 1 to test evenness. "Loop, check a condition, act on the ones that pass" is filtering — one of the most common things code ever does.`,
+    solution:`for n in range(1, 11):\n    if n % 2 == 0:\n        print(n)` },
+ ]},
+
+ // ---- roadmap (not yet built) ----
+ { id:"py-w4", track:"python", num:"World 4", status:"soon", title:"Abstraction", subtitle:"Functions, arguments, comprehensions & classes — packaging logic behind a name." },
+ { id:"py-w5", track:"python", num:"World 5", status:"soon", title:"The Real World", subtitle:"Modules, error handling, files & JSON, type hints — code that talks to the outside." },
+ { id:"py-w6", track:"python", num:"World 6", status:"soon", title:"Reading Real Code", subtitle:"The capstone: read an actual Cora backend file and understand it." },
+ { id:"ts-w1", track:"ts", num:"TS World 1", status:"soon", title:"Frontend Foundations", subtitle:"How the frontend runs, const/let, strings, numbers — TypeScript begins." },
+ { id:"ts-w2", track:"ts", num:"TS World 2", status:"soon", title:"Collections & Shapes", subtitle:"Arrays, objects, interfaces & types." },
+ { id:"ts-w3", track:"ts", num:"TS World 3", status:"soon", title:"Control Flow", subtitle:"Conditionals, loops, map & filter." },
+ { id:"ts-w4", track:"ts", num:"TS World 4", status:"soon", title:"Functions & Types", subtitle:"Arrow functions, unions, optionals, generics-lite." },
+ { id:"ts-w5", track:"ts", num:"TS World 5", status:"soon", title:"The Real World", subtitle:"Async / await, promises, modules." },
+ { id:"ts-w6", track:"ts", num:"TS World 6", status:"soon", title:"React & Reading", subtitle:"React components, then read a real Cora component." },
+];
+
+// ============================================================
+// EXTRA — per-level Field Notes + difficulty starters (populated below)
+// ============================================================
+const EXTRA = {"1.1": {"prefilled": "print(__)", "blank": "# make Python display exactly:  Cora is live", "fieldNotes": {"good": ["Put exactly what you want shown inside the parentheses, and wrap text in quotes so Python treats it as words, not code."], "watch": ["print(Cora is live) without quotes crashes, because Python tries to read the words as commands instead of text."], "proReads": ["When you see a print() in AI code that's meant to be real output (an API response, a saved record), ask: should this be a return value or a log instead? A pro flags leftover print() calls that were debugging scaffolding the AI forgot to remove.", "Check whether the thing being printed is the actual result or just a hopeful message like print('done') that runs even when the real work silently failed.", "In production code, raw print() usually should be a proper logger so the output has timestamps and severity and can be turned off."], "funFact": "The tradition of a program's first output being a short greeting goes back to a 1972 Bell Labs tutorial, which is why 'Hello, world' is the most-typed first line in programming history."}}, "1.2": {"prefilled": "print(17 * __)", "blank": "# print the result of 17 times 23 (let Python compute it)", "fieldNotes": {"good": ["Describe the calculation (17 * 23) and let Python compute it, instead of pasting an answer you worked out yourself.", "Remember the operators: * multiplies, / divides, ** raises to a power."], "watch": ["Typing print(391) gives the same output today but is a lie tomorrow: change one number and the hard-coded answer is silently wrong."], "proReads": ["When you see a magic number in AI code where a calculation belongs (a total, a price, a count), ask: is this derived or hard-coded? Hard-coded results that should be computed are a classic AI shortcut that rots the moment an input changes.", "Watch for integer-vs-decimal traps: in Python 7 / 2 is 3.5 but 7 // 2 is 3, and AI sometimes picks the wrong slash for money or counts.", "Spot precedence bugs: 2 + 3 * 4 is 14, not 20, so a reviewer checks that the AI added parentheses where the human-intended order differs from math order."], "funFact": "Computers don't actually 'know' multiplication; deep down the chip mostly adds and shifts bits, and the * you type is built on top of those tiny steps billions of times a second."}}, "1.3": {"prefilled": "print(\"running\")\n__ explain what the line above does", "blank": "print(\"running\")\n# make this print 'running' AND add a comment of your own explaining the line", "fieldNotes": {"good": ["Use comments to explain WHY a line exists, not to restate what it obviously does.", "A # can go at the end of a line or on its own line above the code; Python ignores everything after it either way."], "watch": ["A comment that says the wrong thing is worse than none, because future readers trust it and you don't, so stale comments quietly mislead."], "proReads": ["When you see a comment in AI code, check it against the line below it: AI loves to leave a confident comment describing behavior the code no longer does after an edit.", "Be suspicious of comments that just narrate the obvious (# add 1 to x above x = x + 1); a pro deletes noise and keeps only the WHY that the code can't express itself.", "Scan for commented-out code blocks the AI left behind; dead code in comments is clutter that hides what's actually running."], "funFact": "Python has no separate multi-line comment syntax; the triple-quoted strings people use for that are technically just unused text values the interpreter creates and throws away."}}, "1.4": {"prefilled": "", "blank": "", "fieldNotes": {"good": ["Read the error message before changing anything; it usually names the exact line and the kind of problem.", "A string needs the same quote at both ends, so check that every opening quote has a matching closing one."], "watch": ["A SyntaxError often points at the line AFTER the real mistake, because Python keeps reading until it gives up, so look just above the flagged line too."], "proReads": ["When AI code won't run, a pro reads the traceback bottom-up first; the last line names the error type and message, which is the fastest route to the cause.", "SyntaxErrors mean Python couldn't even read the file, so nothing ran; don't waste time debugging logic until the code parses at all.", "Treat a confident AI explanation that doesn't match the actual error text as a red flag: trust the interpreter's message over the model's guess about why it broke."], "funFact": "The word 'bug' for a code fault was popularized in 1947 when operators found a real moth stuck in a Harvard computer relay and taped it into the logbook as 'first actual case of bug being found'."}}, "2.1": {"prefilled": "site = \"Riverside\"\nmax_uploads = __\nprint(site)\nprint(max_uploads)", "blank": "# store \"Riverside\" in site, store 100 in max_uploads, then print both\n", "fieldNotes": {"good": ["Give boxes names that say what's inside (site, max_uploads), so the next reader never has to guess.", "One value per box, one job per name \u2014 keep each variable doing a single clear thing."], "watch": ["= is storage, not math: it means \"put the right value into the left box,\" so the box name always goes on the left.", "Quotes make it text: site = Riverside (no quotes) crashes because Python thinks Riverside is another box."], "proReads": ["When AI code names things x, tmp, or data, a pro renames them on sight \u2014 a variable that doesn't say what it holds hides bugs and slows every future reader.", "Watch for one box reused for two different meanings (same name holding a count, then later a name) \u2014 that reassignment-with-a-new-meaning is where logic quietly breaks.", "Check that a value's name matches its actual type: max_uploads should hold a number, not the text \"100\" \u2014 a number stored as text is a classic AI mistake that blows up the first time you do math on it."], "funFact": "In Python a variable isn't really a box that holds the value \u2014 it's a sticky label pointing at the value. Two labels can point at the same thing, which is why = is better read as \"name this\" than \"copy into.\""}}, "2.2": {"prefilled": "", "blank": "", "fieldNotes": {"good": ["Read self-updating lines right-to-left: figure out the right side fully, then store the result.", "Updating a running total (score = score + 5) is normal and everywhere \u2014 get comfortable reading it."], "watch": ["score = score + 5 is impossible as math but fine as storage; don't let the math brain reject it.", "Order matters: the OLD value is used to compute the new one before the box is overwritten."], "proReads": ["When AI reassigns a variable mid-function, trace which value is live at each line \u2014 a stale read of the OLD value after it was meant to update is a top-tier silent bug.", "A box that changes type as it goes (number, then text, then a list under one name) is a smell a reviewer flags \u2014 reused names that shift meaning make code impossible to reason about.", "For accumulating values (total += x in a loop), check the starting value is set ONCE before the loop, not reset inside it \u2014 AI often puts the initializer in the wrong place."], "funFact": "score = score + 5 is so common that Python has a shortcut for it: score += 5. The += is called an augmented assignment, and almost every language copied the idea."}}, "2.3": {"prefilled": "print(__(3.5))", "blank": "# make Python tell you the type of 3.5\n", "fieldNotes": {"good": ["When unsure what a value is, ask Python with type(...) instead of guessing.", "Know the big three: str is text, int is a whole number, float is a decimal."], "watch": ["3.5 is a float, but 3 is an int \u2014 the dot changes the type, and that changes what's allowed.", "Adding text to a number errors; mixing types is the #1 beginner crash, so the type is worth checking."], "proReads": ["When AI code does math on a value that came from outside (a form field, JSON, a file), check it was converted to a number first \u2014 incoming data is almost always text, and \"5\" + 5 crashes.", "A float where you expected an int is a money/counting smell: 0.1 + 0.2 isn't exactly 0.3 in floats, so a reviewer flags float math on currency or counts.", "Watch for isinstance/type checks AI sprinkles in to paper over a deeper problem \u2014 if the right value had the right type from the start, the check shouldn't be needed."], "funFact": "type() returns the type itself as a value you can store and pass around \u2014 in Python even a type like int is just another object, which is why type(3.5) prints <class 'float'>."}}, "2.4": {"prefilled": "", "blank": "", "fieldNotes": {"good": ["Stick to snake_case: lowercase words joined by underscores, starting with a letter or underscore.", "When you rename a box, rename it in every place it appears \u2014 the name has to match exactly."], "watch": ["Names can't start with a digit or contain spaces or dashes; 2name, my name, and max-uploads all break.", "A typo'd name isn't a syntax error \u2014 Python treats it as a brand-new box and crashes with NameError later."], "proReads": ["When AI renames a variable, scan that the rename is complete \u2014 a half-applied rename leaves one old name behind that explodes only when that branch runs, which tests often miss.", "Watch for a name that shadows a builtin (list, type, id, str) \u2014 AI does this constantly, and it silently breaks the real builtin for the rest of that scope.", "Single-letter or near-identical names (data vs data2, val vs vals) are a reviewer red flag: they read fine but invite using the wrong one, and the bug looks like correct code."], "funFact": "Python reserves about 35 keywords (if, for, class, True...) that can never be variable names \u2014 naming a box class or for is the one rename that even snake_case won't save."}}, "3.1": {"prefilled": "site = \"Riverside\"\ncount = 12\nprint(f\"{site} has {__} documents\")", "blank": "site = \"Riverside\"\ncount = 12\n# print exactly: Riverside has 12 documents (use an f-string, not a typed sentence)", "fieldNotes": {"good": ["Reach for an f-string any time you mix fixed text with a variable; it reads like the sentence it produces.", "Keep the braces small: one variable or one short expression per {} so the line stays readable."], "watch": ["Forgetting the leading f turns it into plain text: you get the literal {site} on screen, braces and all.", "A missing closing brace or a stray { breaks the whole string with a syntax error, not a partial result."], "proReads": ["When you see external input (a user name, a filename, a URL) dropped straight into an f-string that becomes SQL, a shell command, or HTML, flag it instantly; that is the classic injection hole AI code leaves open.", "Check that the variable in the braces is actually defined and the right type; AI loves to interpolate a value that is None or a whole object, which prints something ugly like <object at 0x...> in production logs.", "In log lines and error messages, confirm nothing secret (tokens, passwords, raw PHI) is being interpolated; an f-string makes it one keystroke to leak a credential into a log file."], "funFact": "f-strings landed in Python 3.6 (2016) and are the fastest way to build a string in the language because the formatting is compiled in, not parsed at runtime like the older % and .format() styles."}}, "3.2": {"prefilled": "price = 300\nprint(f\"Two bundles cost ${price * __}\")", "blank": "price = 300\n# print exactly: Two bundles cost $600 (compute price * 2 inside the f-string, don't type 600)", "fieldNotes": {"good": ["Let the braces do the math so the printed number always tracks the variable; change price and the output follows.", "Remember only the braces are special; the $ and the words around them are plain text you type as-is."], "watch": ["Typing the answer (600) instead of computing it means the line lies the moment price changes; always derive it.", "Putting the math outside the braces, like f\"...\" * 2, multiplies the wrong thing and gives nonsense."], "proReads": ["When AI code crams a long calculation inside {}, ask whether it belongs there; a fat expression buried in a string is hard to test and easy to get wrong, and a pro pulls it into a named variable first.", "Watch for money or measurements interpolated raw with no formatting; real systems want {price * 2:,.2f} so $600 doesn't render as $599.9999999998 once decimals enter.", "Confirm the expression has no side effects (no function that writes to a DB or sends an email) tucked inside the braces; an f-string should describe a value, not perform an action."], "funFact": "You can run almost any expression inside the braces, even a function call or a list comprehension, but the Python style guide warns against it precisely because clever one-liners in strings are where readability goes to die."}}, "3.3": {"prefilled": "messy = \"  Cora  \"\nprint(messy.strip().__())", "blank": "messy = \"  Cora  \"\n# print messy with surrounding spaces removed AND upper-cased, in one chained line", "fieldNotes": {"good": ["Chain methods left to right when each step feeds the next; .strip().upper() reads like a recipe.", "Lean on built-in string methods instead of hand-rolling loops; they are tested, fast, and obvious to the next reader."], "watch": ["Strings are immutable, so .strip() returns a NEW string; forgetting to print or save the result throws the work away.", "Order matters in a chain: do the cleanup you need before the transform, or you may strip spaces that are already gone."], "proReads": ["When you see a long method chain in AI code, check what happens if the value is None; the chain explodes with AttributeError, and the fix is usually a guard or a default before the dots.", "Spot .strip() doing real data cleaning at a trust boundary; a pro asks whether trailing whitespace, tabs, and newlines from a user paste are all handled, not just plain spaces.", "Be wary of .upper()/.lower() used for comparing user input across languages; it works for English but quietly mangles accented or non-Latin text, so casefold() or explicit normalization is the senior move."], "funFact": "Method chaining works because each string method returns a brand-new string, so the next dot just operates on that fresh value; the original messy variable is never touched."}}, "3.4": {"prefilled": "print(\"protocol\" in \"the protocol document\")\nprint(__(\"Cora\"))", "blank": "# line 1: print whether \"protocol\" appears in \"the protocol document\"\n# line 2: print the length of \"Cora\"", "fieldNotes": {"good": ["Use in for a quick, readable yes/no containment check; it returns a real True/False you can act on.", "Reach for len() any time you need a count of characters (or items); it is the standard way to measure size."], "watch": ["in is case-sensitive: \"Protocol\" in \"the protocol document\" is False, which trips up real-world text matching.", "len() counts characters, not words; len(\"Cora\") is 4, and len of a sentence is not the number of words in it."], "proReads": ["When AI uses in for a substring check on user input, ask whether it should be case-insensitive or word-boundary aware; \"cat\" in \"category\" is True, and that false match is a classic filtering bug a reviewer catches.", "Spot len() used to validate input (passwords, IDs, file size); confirm it counts the right unit, since len of a multibyte or emoji string can surprise you versus the visible character count.", "Watch for in as a membership test against a giant list where a set or dict would be far faster; on small text it is fine, but a pro flags it the moment the container grows."], "funFact": "The same in keyword that checks for text inside a string also checks membership in lists, sets, and dictionaries, and for dicts it checks the keys, not the values, which catches a lot of people off guard."}}, "4.1": {"prefilled": "print(18 __ 2)", "blank": "# print the remainder of 18 divided by 2 (use %)", "fieldNotes": {"good": ["Reach for % whenever you ask \"is this divisible?\" or \"every Nth item?\" \u2014 checking `n % 2 == 0` is the clean way to test even/odd.", "Read it out loud as \"remainder\": 18 % 2 is \"the remainder when 18 is split into groups of 2.\""], "watch": ["Don't mix up % (remainder) with // (whole-number division). 18 % 2 is 0; 18 // 2 is 9.", "% on a negative number follows the sign of the right side in Python: -7 % 3 is 2, not -1 \u2014 surprising if you expect C-style behavior."], "proReads": ["When you see % in AI code that buckets or rotates things (like `i % len(items)`), check the right side is never 0 \u2014 a zero divisor throws ZeroDivisionError, and AI loves to assume a list is non-empty.", "Spot % used for even/odd or \"every Nth\" and ask whether an off-by-one snuck in: `i % 5 == 0` fires on item 0 too, which is often not what was intended for \"every 5th\".", "If you see modulo doing money math (cents, change-making), flag it \u2014 floats and % don't mix cleanly, and a pro switches to integer cents instead."], "funFact": "The clock on your wall is modulo in disguise: 15:00 shown as 3 o'clock is just 15 % 12. Programmers call any wrap-around like this \"clock arithmetic.\""}}, "4.2": {"prefilled": "", "blank": "", "fieldNotes": {"good": ["Remember the two-equals rule: == asks a question (\"are these the same?\"), = makes a statement (\"store this here\").", "When comparing text users typed, normalize case first (`a.lower() == b.lower()`) so \"Yes\" and \"yes\" both count."], "watch": ["Strings are case-sensitive: \"abc\" == \"ABC\" is False, and so is \" abc\" == \"abc\" (a stray space counts).", "Using = where you meant == is the classic beginner bug; Python helpfully errors on it inside an `if`, but it can still bite you elsewhere."], "proReads": ["When you see == comparing two strings in AI code, ask where those strings came from \u2014 user input, a file, an API. If either side wasn't case- or whitespace-normalized, the comparison silently fails on real data.", "Watch for == used to compare floats (like `total == 0.3`); a reviewer flags it instantly because 0.1 + 0.2 isn't exactly 0.3 \u2014 pros compare with a tolerance instead.", "Spot `== True` or `== False` in conditions \u2014 it's redundant noise; a senior dev writes `if active:` not `if active == True:` and treats the longer form as a smell that the author is unsure how booleans work."], "funFact": "Python also has `is`, which checks if two names point to the same object, not just equal values. `[] == []` is True but `[] is []` is False \u2014 a trap that has confused even experienced developers."}}, "4.3": {"prefilled": "", "blank": "", "fieldNotes": {"good": ["Use `and` when every condition must hold (age check AND consent), and `or` when any one is enough.", "Name your boolean variables as yes/no questions (`has_consent`, `is_active`) so the condition reads like plain English."], "watch": ["`and` is strict: one False anywhere makes the whole thing False, no matter how many other parts are True.", "Don't confuse `and`/`or` (combine yes/no answers) with `&`/`|` (which do bitwise math on numbers) \u2014 they behave very differently."], "proReads": ["When you see a chain of `and`/`or` in AI code, mentally test the edge cases \u2014 all-true, all-false, and one-flipped \u2014 because AI often gets a single condition's direction backwards (>= vs >) while the overall shape looks right.", "Watch for mixed `and` and `or` in one line without parentheses; `a or b and c` doesn't read left-to-right (`and` binds tighter), and a pro adds parens to remove all doubt.", "Spot short-circuit side effects: in `user and user.is_admin()`, the right side only runs if the left is truthy \u2014 reviewers check that ordering is deliberate and not masking a None bug."], "funFact": "Python short-circuits: in `A and B`, if A is already False it never even looks at B. That's why `x != 0 and 10 / x > 1` is safe \u2014 the division is skipped when x is 0."}}, "4.4": {"prefilled": "", "blank": "", "fieldNotes": {"good": ["Lean on truthiness for clean checks: `if results:` already means \"if there's anything in results.\"", "Memorize the falsy crew: \"\", 0, 0.0, [], {}, (), set(), and None \u2014 everything else is truthy."], "watch": ["`if x:` and `if x is not None:` are NOT the same \u2014 0 and \"\" are valid values but read as falsy, so the first one would skip them by mistake.", "A string \"False\" is truthy (it has letters in it); only the empty string \"\" is falsy."], "proReads": ["When you see `if not x:` in AI code guarding against \"missing,\" ask whether 0 or \"\" are legitimate values there \u2014 if they are, the falsy check wrongly treats them as absent, and a pro switches to an explicit `is None`.", "Spot truthiness used on something that might be a count (`if count:`) \u2014 it silently treats 0 as \"nothing,\" which is fine for \"is it empty?\" but a bug if 0 is a real, meaningful answer.", "Reviewers flag `len(x) > 0` and `x == []` as beginner tells; the idiomatic, faster form is just `if x:`, and seeing the verbose version hints the author hadn't internalized truthiness."], "funFact": "You can decide what 'truthy' means for your own objects by defining __bool__. pandas does the OPPOSITE on a DataFrame: it makes bool(df) raise an error, forcing you to be explicit with .empty, because 'is this whole table true?' is genuinely ambiguous."}}, "5.1": {"prefilled": "animals = [\"Fox\", \"Owl\", \"Swan\", \"Dove\"]\nprint(animals[0])\nprint(animals[2])\nprint(animals[__])", "blank": "animals = [\"Fox\", \"Owl\", \"Swan\", \"Dove\"]\n# print the first, the third, and the last (use -1)", "fieldNotes": {"good": ["Reach for -1 to grab the last item instead of counting the length yourself; it stays correct even when the list grows or shrinks.", "Remember positions start at 0, so the third item lives at index 2."], "watch": ["Off-by-one: animals[3] is the FOURTH item, not the third; the human count and the index never line up.", "Asking for a position the list doesn't have crashes with IndexError, it doesn't just give you blank."], "proReads": ["When you see a hard-coded index like data[2] in AI code, ask 'is this list always that long?' Pulling a fixed position out of data you didn't create is where it silently grabs the wrong thing or crashes.", "Spot -1 vs len(x)-1: -1 is the safe idiom for 'last'; if the AI wrote x[len(x)-1], that's a smell it doesn't know the shortcut and may have other off-by-one habits.", "Any index into a list that came from user input, an API, or a file is a crash waiting to happen; a pro checks the list isn't empty before reaching in."], "funFact": "Negative indexing is a Python signature move: animals[-1] is the last item, no length math needed. Languages like Java and C still make you write list[length - 1]. (JavaScript only caught up in 2022 with arr.at(-1).)"}}, "5.2": {"prefilled": "animals = [\"Fox\", \"Owl\", \"Swan\", \"Dove\"]\nanimals.__(\"Heron\")\nanimals[0] = \"Wren\"\nprint(animals)\nprint(len(animals))", "blank": "animals = [\"Fox\", \"Owl\", \"Swan\", \"Dove\"]\n# append \"Heron\", change the first item to \"Wren\", then print the list and its length", "fieldNotes": {"good": ["Use .append() to add one item to the end and list[i] = x to replace one in place; both edit the original list.", "Let len() count for you instead of tracking the size in a separate variable that can drift out of sync."], "watch": ["A common trap: x = animals.append(\"Heron\") sets x to None, because append changes the list and returns nothing.", "Index-assigning past the end (animals[99] = ...) crashes; assignment doesn't auto-grow the list the way append does."], "proReads": ["When AI code mutates a list inside a function, ask 'is it changing a list the caller still owns?' In-place edits leak out and surprise everyone; a reviewer checks whether a copy was the safer choice.", "Watch for mutating a list while looping over that same list; it skips or repeats items, and AI gets this wrong constantly.", "If you see result = some_list.append(x) or result = some_list.sort(), flag it immediately: those return None, and the AI almost certainly meant something else."], "funFact": "append() adds to the end in roughly constant time, but inserting at the FRONT with insert(0, x) is slow because Python has to shift every other item over; for front-heavy work pros use collections.deque."}}, "5.3": {"prefilled": "nums = [10, 20, 30, 40, 50]\nprint(nums[1:__])", "blank": "nums = [10, 20, 30, 40, 50]\n# slice out the middle three: [20, 30, 40]", "fieldNotes": {"good": ["Read a slice list[a:b] as 'start at a, stop BEFORE b'; the end is never included.", "The stop minus the start equals how many items you get, so [1:4] gives exactly 3."], "watch": ["The biggest trap is expecting the end index to be included; nums[1:4] does NOT contain nums[4].", "A slice always hands back a NEW list, so editing the slice never touches the original."], "proReads": ["When you see a slice with magic numbers like text[4:11] in AI code, ask 'what happens when the input is shorter than expected?' Slicing never crashes on out-of-range bounds, it just silently returns less, which hides bugs.", "Check that a slice meant to 'drop the first row' or 'take the last N' actually matches the off-by-one rule; this is a top spot AI code is quietly wrong without ever erroring.", "Spot data[:] or list(data): that's an intentional copy, often to avoid mutating a shared list; if it's missing where mutation happens, flag it."], "funFact": "Slicing has a hidden third number, the step: nums[::2] takes every other item, and nums[::-1] is the classic one-liner trick to reverse a whole list."}}, "5.4": {"prefilled": "", "blank": "", "fieldNotes": {"good": ["Read the error type and message first; IndexError plus 'list index out of range' tells you exactly what's wrong before you change anything.", "Use -1 for the last item so you never have to guess the highest valid position."], "watch": ["A 4-item list only has positions 0 through 3; any index from 4 up (or 99) is past the end and crashes.", "The error fires at the moment you reach in, not when the list was made, so the traceback line is the lookup, not the data."], "proReads": ["An IndexError in AI code usually means it assumed the list had data it didn't; a pro doesn't just patch the index, they ask 'why was the list shorter than expected?'", "Watch for indexing without an emptiness check, like results[0] right after a search or filter; on a no-match day that's a guaranteed crash on real data.", "When AI 'fixes' an IndexError by wrapping it in try/except and ignoring it, that's a red flag; it's hiding the symptom instead of handling the empty-result case honestly."], "funFact": "Python's IndexError crashes loudly, but a list SLICE with bad bounds (nums[99:]) returns an empty list and stays silent; the language is strict on single lookups and forgiving on slices, on purpose."}}, "6.1": {"prefilled": "site = {\"name\": \"Riverside\", \"patients\": 40}\nprint(site[\"name\"])\nprint(site[__])", "blank": "site = {\"name\": \"Riverside\", \"patients\": 40}\n# print the name and the patient count, by key", "fieldNotes": {"good": ["Look things up by name (site[\"name\"]) instead of memorizing a position number.", "Use clear, descriptive key names so the lookup reads like a sentence."], "watch": ["Keys are case-sensitive: site[\"Name\"] is not site[\"name\"] and will crash.", "Quotes matter for string keys; site[name] (no quotes) looks for a variable called name, not the key."], "proReads": ["When you see d[\"key\"] in AI code, ask: is this key guaranteed to exist? Hard-bracket access crashes the second the data shape shifts.", "Check the key spelling against where the dict was built; AI loves to invent plausible-but-wrong keys like \"patient_count\" when the real key is \"patients\".", "If the dict came from an API, a file, or another function, bracket access is a red flag at that boundary, the data is not yours to trust yet."], "funFact": "Python dicts are so fast because they use a hash table under the hood, looking up a key by name takes about the same time whether the dict has 5 entries or 5 million."}}, "6.2": {"prefilled": "site = {\"name\": \"Riverside\", \"patients\": 40}\nsite[\"active\"] = True\nsite[\"patients\"] = __\nprint(site)", "blank": "site = {\"name\": \"Riverside\", \"patients\": 40}\n# add an \"active\" key (True), change \"patients\" to 41, then print the whole dict", "fieldNotes": {"good": ["One syntax does both jobs: site[\"key\"] = value adds the key if it is new, or overwrites it if it already exists.", "Mutating the dict in place keeps everything in one object instead of juggling copies."], "watch": ["There is no error if you overwrite an existing key, the old value is silently gone, so double-check you meant to replace it.", "A typo'd key name creates a brand-new key instead of updating the one you wanted (site[\"patient\"] = 41 does NOT touch \"patients\")."], "proReads": ["When AI code assigns to a dict key, ask whether it meant to add or to update, a misspelled key on assignment fails silently and corrupts the data with no crash to warn you.", "Watch for the same key being set in several places, scattered mutations make it hard to reason about the dict's final shape; a pro asks if it should be built once instead.", "Mutating a dict that was passed in as an argument changes the caller's data too, reviewers flag in-place edits of shared dicts as a sneaky source of bugs."], "funFact": "Since Python 3.7, dictionaries officially remember the order you inserted keys, before that, the order was an implementation accident you were not allowed to rely on."}}, "6.3": {"prefilled": "print(site.__(\"email\", \"none on file\"))", "blank": "site = {\"name\": \"Riverside\", \"patients\": 40}\n# safely get \"email\", or \"none on file\" if missing", "fieldNotes": {"good": ["Reach for .get(key, default) whenever a key might be missing, it hands you the fallback instead of crashing.", "Pick a default that makes sense for the situation (an empty string, 0, or a clear message like \"none on file\")."], "watch": ["site.get(\"email\") with no default returns None when missing, which can quietly cause trouble later, pass an explicit default.", ".get() never raises KeyError, so a typo'd key just returns the default forever and hides the real bug."], "proReads": ["Missing-key crashes are the #1 place AI code breaks on real data; when you see d[\"key\"] at an external boundary (API, AI response, user input), a pro swaps it for .get() with a sensible default.", "But the reverse is also a smell: blanket .get() everywhere can mask a key that SHOULD always be present, hiding a real upstream bug behind a silent default.", "Check the default value itself, .get(\"count\", None) followed by math will explode later; the default has to be a type the rest of the code can actually handle."], "funFact": "dict also has .setdefault(), which returns the value if the key exists OR inserts your default and returns that, a one-liner for the build-it-if-missing pattern."}}, "6.4": {"prefilled": "", "blank": "", "fieldNotes": {"good": ["Use .items() when you need both the key and the value on each pass, it is the cleanest way to read a whole dict.", "Unpack into two clearly named variables (for key, value in ...) so each line of the loop body reads plainly."], "watch": ["Looping the dict directly (for x in site) gives you the KEYS only, not the values, a classic mix-up.", "Adding or removing keys while looping over a dict raises a RuntimeError, build a new dict instead of editing the one you are walking."], "proReads": ["When you see a loop over a dict in AI code, check it picked the right view: .items() for key+value, .keys() for names, .values() for values, the wrong one is a quiet logic bug, not a crash.", "Watch for code that assumes a fixed iteration order for correctness; insertion order is reliable now, but depending on it for anything beyond display is a fragile-design smell.", "If the loop mutates the same dict it is iterating, flag it immediately, that is a textbook source of intermittent RuntimeErrors that pass in tests and fail in production."], "funFact": "Each .items() pair is handed to you as a tiny tuple, the line for key, value in site.items() is really tuple unpacking happening once per loop pass."}}, "7.1": {"prefilled": "uploads = 0\nif uploads == 0:\n    print(\"empty\")\n__:\n    print(\"has docs\")", "blank": "uploads = 0\n# print \"empty\" if uploads is 0, otherwise \"has docs\"", "fieldNotes": {"good": ["Pick the comparison that matches the intent: == 0 reads cleaner here than a vague truthiness check when you literally mean 'is it zero'.", "Keep both branches doing the same kind of thing (here, both print) so the if/else stays easy to scan."], "watch": ["Forgetting the colon after if or else, or mis-indenting the block, is the #1 beginner crash; Python uses spacing as structure, not braces.", "`if uploads = 0:` is a SyntaxError in Python - one = is assignment, and Python forbids assignment inside an if, so the code won't even run. (Some languages let this slip through silently; that's the bug this rule prevents.)"], "proReads": ["When you see an if/else in AI code, check that the else branch is actually correct and not just a copy-paste of the if; AI often gets the happy path right and leaves the fallback subtly wrong.", "Ask whether both outcomes are truly handled: a bare if with no else silently does nothing in the missed case, which is a frequent source of 'why is the output blank' bugs.", "Watch for conditions that LOOK equivalent but aren't, like == 0 vs falsy (not uploads) when the value could be None or an empty string instead of the number zero."], "funFact": "Python chose significant indentation on purpose: studies of C-style braces showed bugs hiding in mis-indented blocks that looked correct but ran differently. In Python, what you see is what runs."}}, "7.2": {"prefilled": "score = 0.62\nif score >= 0.75:\n    print(\"HIGH\")\nelif score >= __:\n    print(\"MEDIUM\")\nelse:\n    print(\"LOW\")", "blank": "score = 0.62\n# print HIGH if score >= 0.75, MEDIUM if >= 0.50, otherwise LOW", "fieldNotes": {"good": ["Order your branches from narrowest to broadest so the most specific case is checked first.", "Use elif instead of stacking separate if statements; it makes 'only one of these runs' explicit."], "watch": ["Boundary values bite: with >= 0.50, exactly 0.50 lands in MEDIUM, not LOW; decide on purpose whether the edge is inclusive.", "Three separate ifs instead of if/elif/else can let two branches both fire, producing double output."], "proReads": ["When you see an if/elif chain in AI code, trace a value through it top to bottom; the bug is almost always in the ORDER, where a broad condition above a narrow one steals the match.", "Check the boundary numbers against the spec: AI loves to write > where the requirement says >= (or vice versa), and off-by-one-at-the-threshold bugs slip through tests that only use middle values.", "Confirm there's a final else (or a clear reason there isn't); a chain that can fall through with no branch matching is a gap that shows up only on the input nobody tested."], "funFact": "Cora's real HIGH/MEDIUM/LOW confidence label is exactly this shape: a single score turned into a human-readable bucket by an ordered set of thresholds. Most 'AI confidence' UIs are just an if/elif chain under the hood."}}, "7.3": {"prefilled": "", "blank": "", "fieldNotes": {"good": ["When a branch order feels off, trace one concrete value through each check in order until you see which one matches first.", "Reorder so the strictest condition is tested before the looser one that would otherwise swallow it."], "watch": ["A broad check (>= 0.50) placed above a narrow one (>= 0.75) means the narrow branch is unreachable; it can never run.", "The code has no syntax error, so it 'works' and still gives wrong answers; logic bugs are quiet."], "proReads": ["Unreachable branches are a classic AI mistake: when reviewing an if/elif chain, ask 'can every branch actually be reached?' and mentally feed it a value that should hit the last branch.", "A bug that runs cleanly but returns the wrong category is more dangerous than a crash; a senior reviewer tests the EDGES and the extremes (highest score, lowest score), not just a typical middle value.", "If reordering fixes it, that's a signal the conditions overlap; consider whether the ranges should be mutually exclusive (e.g. checking an upper bound too) so order can't silently change behavior."], "funFact": "This exact bug, a loose condition shadowing a stricter one, has shipped in real medical and finance software. The code passes every test that uses 'normal' inputs and only misbehaves at the extremes nobody thought to check."}}, "7.4": {"prefilled": "is_auditor = True\nif __:\n    print(\"no avatar\")\nelse:\n    print(\"member\")", "blank": "is_auditor = True\n# if they're an auditor, print \"no avatar\"; otherwise print \"member\"", "fieldNotes": {"good": ["When a value is already a boolean, write if is_auditor: directly; the == True is noise.", "Handle the special or 'bad' case first so the normal path stays flat and easy to read."], "watch": ["if is_auditor == True works but reveals a misunderstanding; if the variable is ever truthy-but-not-True it can surprise you, and reviewers read it as a smell.", "Don't deeply nest when a simple if/else (or guard clause) says the same thing more clearly."], "proReads": ["The guard-clause shape (handle the exception, then return/exit early) is what pros LOOK FOR; when AI code nests three levels deep, ask 'could the special case be handled first to flatten this?'", "Spot == True or == False on something already boolean; it signals the author wasn't thinking in booleans, and that fuzziness often hides nearby logic errors.", "Check that the special case is the one being singled out: AI sometimes guards the common path instead of the rare one, which technically works but reads backwards and breaks when a new case is added."], "funFact": "The guard clause has a name in code-review circles: 'early return.' Linus Torvalds and many style guides prefer it precisely because deeply nested if/else 'arrow code' is where bugs hide; flatter code is safer code."}}, "8.1": {"prefilled": "for doc in [\"protocol\", \"ICF\", \"lab manual\"]:\n    print(__)", "blank": "# loop over [\"protocol\", \"ICF\", \"lab manual\"] and print each one", "fieldNotes": {"good": ["Name the loop variable for what it holds (`doc`, not `x`) so the body reads like a sentence.", "Let the loop do the repeating; one `print` inside beats three copy-pasted ones."], "watch": ["The body has to be indented under the `for` line, or Python won't treat it as part of the loop.", "Forgetting the colon at the end of the `for` line is the most common first-loop error."], "proReads": ["When you see a loop in AI code, the first question is: does this body actually need the loop, or did the AI loop over a list it could have handled in one call? Reviewers spot loops that should be a single bulk operation.", "Check what the loop variable is named. AI loves `i`, `x`, `item` everywhere; a senior dev renames them to the real noun so the next reader (and the next AI pass) understands the data without guessing.", "Glance at whether anything is mutated outside the loop while iterating; that's where loops quietly produce wrong results on real data."], "funFact": "Python's `for` is really a 'for each' loop: it walks items directly, with no counter to manage. The classic `for (i=0; i<n; i++)` from older languages is exactly the off-by-one trap Python's design removed."}}, "8.2": {"prefilled": "", "blank": "", "fieldNotes": {"good": ["Initialize the accumulator (`total = 0`) before the loop, never inside it, or it resets every pass.", "Trace one or two passes by hand to confirm the running value moves the way you expect."], "watch": ["Start the total at the wrong value (1 instead of 0) and every result is silently off.", "Putting `print(total)` inside the loop prints every step instead of the final answer; it belongs after."], "proReads": ["Accumulation is where off-by-one and wrong-seed bugs hide. When you review a running total, check the starting value and whether it resets inside the loop; AI sometimes initializes in the wrong scope.", "Ask whether the loop is even needed: summing or counting a list is usually `sum(...)` or `len(...)` in one line. A hand-rolled accumulator loop is a smell that the AI reinvented a built-in.", "Watch the accumulator's type: starting a total at `0` and then adding strings, or starting at `\"\"` and adding numbers, crashes only on certain inputs, so it slips past quick tests."], "funFact": "This 'start empty, add as you go' pattern is called a fold or reduce, and it's so fundamental that almost every counting, summing, and averaging operation in real software is just a dressed-up version of it."}}, "8.3": {"prefilled": "words = [\"cat\", \"tiger\", \"ox\"]\nlengths = []\nfor w in words:\n    lengths.__(len(w))\nprint(lengths)", "blank": "words = [\"cat\", \"tiger\", \"ox\"]\nlengths = []\n# loop over words; append the length of each to lengths, then print lengths", "fieldNotes": {"good": ["Create the empty list once before the loop, then append inside; that's the whole pattern.", "Print or return the list after the loop, when it's fully built, not during."], "watch": ["`.append()` changes the list in place and returns `None`, so `lengths = lengths.append(x)` wipes your list to `None`.", "Appending the word instead of `len(w)` is an easy slip; append the value you actually want collected."], "proReads": ["When AI builds a list by looping and appending, ask if a comprehension (`[len(w) for w in words]`) says the same thing more clearly. Reviewers prefer the comprehension when the body is one expression.", "Check that the list is built fresh and not appended onto a list that already has data from a previous call; reused mutable state is a classic AI bug that grows the list every run.", "Confirm the loop appends exactly once per item. AI occasionally nests an append inside an `if` that can fire twice, or forgets an item, so the output count silently mismatches the input."], "funFact": "Appending to a Python list is fast on average even as it grows, because the list quietly over-allocates spare room behind the scenes, so most appends don't actually have to copy the whole thing."}}, "8.4": {"prefilled": "for n in range(1, 11):\n    if n % __ == 0:\n        print(n)", "blank": "# loop over range(1, 11) and print only the even numbers (n % 2 == 0)", "fieldNotes": {"good": ["Read `n % 2 == 0` as 'no remainder when divided by 2', which is the definition of even.", "Keep the indentation stepping inward: loop, then `if` under it, then the action under the `if`."], "watch": ["`range(1, 11)` stops at 10, not 11; the end is always excluded, which is the most common range mistake.", "Using `=` instead of `==` in the condition is an assignment, not a test, and Python will reject it."], "proReads": ["Loop-plus-`if` is a filter. When you see it in AI code, check the range bounds first; off-by-one at `range` edges is the single most frequent loop bug, and it passes casual eyeballing.", "Verify the condition matches the stated intent exactly. `n % 2 == 0` is even, `== 1` is odd; AI flips these surprisingly often, and the output looks plausible until you count.", "Ask whether the filter could drop or duplicate items at the boundaries (first/last element, empty input). Reviewers test the edges, because the happy-path middle almost always works."], "funFact": "The `%` (modulo) test for even/odd is so common that CPUs and compilers special-case it: dividing by a power of two like 2 is optimized into a single fast bit check, not real division."}}};
+// ============================================================
+// ENGINE
+// ============================================================
+const $ = s => document.querySelector(s);
+const esc = s => (s==null?"":String(s)).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const capOut = s => { s=s||""; return s.length>20000 ? s.slice(0,20000)+"\n…(output truncated)" : s; };
+const STORE = "ltc-play-v1";
+const READY = WORLDS.filter(w=>w.status==="ready");
+const ALL_LEVELS = READY.flatMap(w=>w.levels);
+
+let state = { completed:{}, failCount:{}, view:"map", world:READY[0].id, level:READY[0].levels[0].id, difficulty:"medium" };
+try {
+  const s = JSON.parse(localStorage.getItem(STORE));
+  if(s){
+    state.completed = (s.completed && typeof s.completed==="object" && !Array.isArray(s.completed)) ? s.completed : {};
+    state.failCount = (s.failCount && typeof s.failCount==="object" && !Array.isArray(s.failCount)) ? s.failCount : {};
+    if(typeof s.world==="string") state.world = s.world;
+    if(typeof s.level==="string") state.level = s.level;
+    if(s.view==="play"||s.view==="map") state.view = s.view;
+    if(s.difficulty==="easy"||s.difficulty==="medium"||s.difficulty==="hard") state.difficulty = s.difficulty;
+  }
+} catch(e){}
+let predicted = {};
+let running = false;
+let easyStep = "A";   // Easy mode runs each variable level twice: A (prefilled) then B (blank)
+
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
+function worldById(id){ return WORLDS.find(w=>w.id===id); }
+function curWorld(){ return worldById(state.world) || READY[0]; }
+function lvlIdx(w, id){ return w.levels.findIndex(l=>l.id===id); }
+function curLevel(){ const w=curWorld(); const i=lvlIdx(w, state.level); return w.levels[i>=0?i:0]; }
+
+// difficulty only applies to write/fill levels (predict/fix stay as authored)
+function isVariable(l){ return l.archetype==="write" || l.archetype==="fill"; }
+function starterFor(l){
+  if(!isVariable(l)) return l.starter;
+  const x = EXTRA[l.id] || {};
+  if(state.difficulty==="hard") return ("blank" in x) ? x.blank : l.starter;
+  if(state.difficulty==="easy"){
+    if(easyStep==="A") return x.prefilled ? x.prefilled : l.starter;
+    return ("blank" in x) ? x.blank : l.starter;
+  }
+  return l.starter;  // medium
+}
+function levelUnlocked(w, i){ return i===0 || !!state.completed[w.levels[i-1].id]; }
+function worldComplete(w){ return w.status==="ready" && w.levels.every(l=>state.completed[l.id]); }
+function worldUnlocked(w){
+  if(w.status!=="ready") return false;
+  const ri = READY.findIndex(x=>x.id===w.id);
+  return ri===0 || worldComplete(READY[ri-1]);
+}
+
+// ---- Pyodide (lazy + warmed) ----
+let pyodide=null, pyBooting=null;
+function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("script load failed: "+src)); document.head.appendChild(s); }); }
+const PYV = "v0.27.7";
+const PYURL = "https://cdn.jsdelivr.net/pyodide/"+PYV+"/full/";
+function ensurePy(showOverlay){
+  if(pyodide) return Promise.resolve(pyodide);
+  if(showOverlay) $("#boot").classList.add("show");
+  if(pyBooting) return pyBooting;
+  pyBooting = (async()=>{
+    if(!window.loadPyodide) await loadScript(PYURL+"pyodide.js");
+    const py = await loadPyodide({ indexURL: PYURL });
+    py.runPython(GRADER_SRC);
+    pyodide = py; $("#boot").classList.remove("show"); return py;
+  })().catch(err=>{ pyBooting=null; $("#boot").classList.remove("show"); throw err; });
+  return pyBooting;
+}
+
+// ---- global progress ----
+function renderTopProgress(){
+  const done = ALL_LEVELS.filter(l=>state.completed[l.id]).length;
+  $("#progdone").textContent = done; $("#progtot").textContent = ALL_LEVELS.length;
+  $("#progfill").style.width = (done/Math.max(1,ALL_LEVELS.length)*100)+"%";
+}
+
+// ---- view switching ----
+function renderApp(){
+  renderTopProgress();
+  if(state.view==="map"){ $("#view-map").style.display="block"; $("#view-play").style.display="none"; $("#topttl").innerHTML='Learn Python &amp; <span class="accent">TypeScript</span>'; renderMap(); }
+  else { $("#view-map").style.display="none"; $("#view-play").style.display="flex"; renderLevel(); }
+  save();
+}
+
+// ---- world map ----
+function renderMap(){
+  let html = `<div class="maphead"><h2>Choose your world</h2><p>Each world is a set of bite-size, auto-checked coding puzzles built from your curriculum. Finish a world to unlock the next. Real code, instant feedback — no faking your way through.</p></div>`;
+  const tracks = [{key:"python", label:"Python track"},{key:"ts", label:"TypeScript track"}];
+  tracks.forEach(tr=>{
+    html += `<div class="tracklabel ${tr.key==='ts'?'ts':''}">${tr.label}</div><div class="worlds">`;
+    const trackWorlds = WORLDS.filter(w=>w.track===tr.key);
+    if(!trackWorlds.some(w=>w.status==="ready")){
+      html += `<div class="wcard soon ${tr.key==='ts'?'ts':''}"><div class="wnum">${trackWorlds.length} worlds</div><h3>${esc(tr.label)}</h3><div class="wsub">${esc(trackWorlds.map(w=>w.title).join(" · "))} — unlocks after you finish the Python track.</div><div class="wfoot"><span class="badge soon">Coming soon</span><span></span></div></div></div>`;
+      return;
+    }
+    trackWorlds.forEach(w=>{
+      const ready = w.status==="ready";
+      const unlocked = worldUnlocked(w);
+      const done = ready ? w.levels.filter(l=>state.completed[l.id]).length : 0;
+      const tot = ready ? w.levels.length : 0;
+      const complete = ready && done===tot;
+      let badge, cls;
+      if(!ready){ badge=`<span class="badge soon">Coming soon</span>`; cls="soon"; }
+      else if(!unlocked){ badge=`<span class="badge locked">🔒 Locked</span>`; cls="locked"; }
+      else if(complete){ badge=`<span class="badge done">✓ Complete</span>`; cls="open"; }
+      else { badge=`<span class="badge prog">${done>0?'In progress':'Start'}</span>`; cls="open"; }
+      const pct = tot? Math.round(done/tot*100):0;
+      html += `<div class="wcard ${cls} ${tr.key==='ts'?'ts':''}" data-id="${w.id}">
+        <div class="wnum">${esc(w.num)}</div>
+        <h3>${esc(w.title)}</h3>
+        <div class="wsub">${esc(w.subtitle)}</div>
+        ${ready?`<div class="wbar"><span style="width:${pct}%"></span></div>`:``}
+        <div class="wfoot">${badge}<span class="muted">${ready?`${done}/${tot}`:``}</span></div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  $("#view-map").innerHTML = html;
+  $("#view-map").querySelectorAll(".wcard.open").forEach(el=>{
+    el.addEventListener("click", ()=> enterWorld(el.dataset.id));
+  });
+}
+
+function enterWorld(id){
+  const w = worldById(id);
+  if(!w || !worldUnlocked(w)) return;
+  // jump to first incomplete unlocked level, else the first
+  let target = w.levels[0].id;
+  for(let i=0;i<w.levels.length;i++){ if(levelUnlocked(w,i) && !state.completed[w.levels[i].id]){ target=w.levels[i].id; break; } }
+  state.world = id; state.level = target; state.view = "play";
+  renderApp();
+}
+
+// ---- play view ----
+const ARCH_LABEL = { predict:"Predict the output", write:"Write it", fill:"Fill the gap", fix:"Fix the bug" };
+
+function renderRail(){
+  const w = curWorld();
+  const order=[]; const groups={};
+  w.levels.forEach((l,i)=>{ if(!groups[l.lesson]){ groups[l.lesson]={title:l.lessonTitle, items:[]}; order.push(l.lesson); } groups[l.lesson].items.push({l,i}); });
+  let html="";
+  order.forEach(k=>{
+    const g=groups[k];
+    html += `<div class="grp"><h2>Lesson ${k} · ${esc(g.title)}</h2>`;
+    g.items.forEach(({l,i})=>{
+      const done=!!state.completed[l.id], locked=!levelUnlocked(w,i), active=l.id===state.level;
+      html += `<div class="lvl ${done?'done':''} ${locked?'locked':''} ${active?'active':''}" data-id="${l.id}"><span class="dot">${done?'✓':(locked?'🔒':'')}</span><span class="tt">${esc(l.title)}</span></div>`;
+    });
+    html += `</div>`;
+  });
+  $("#rail").innerHTML = html;
+  $("#rail").querySelectorAll(".lvl").forEach(el=>{ el.addEventListener("click",()=>{ const i=lvlIdx(w, el.dataset.id); if(!levelUnlocked(w,i)) return; state.level=el.dataset.id; save(); renderLevel(); }); });
+  const act=$("#rail").querySelector(".lvl.active"); if(act && window.innerWidth<=820) act.scrollIntoView({block:"nearest", inline:"center"});
+}
+
+function renderHint(){
+  const l=curLevel();
+  let html = "<b>Hint.</b> "+l.hint;
+  if((state.failCount[l.id]||0)>=2) html += `<details class="solbox"><summary>Show the answer</summary><pre>${esc(l.solution)}</pre></details>`;
+  else html += ` <span class="muted" style="font-size:13px;">(stuck? the full answer unlocks after two tries.)</span>`;
+  $("#hintbox").innerHTML = html;
+}
+
+function renderFieldNotes(l){
+  const fn = (EXTRA[l.id]||{}).fieldNotes;
+  const box = $("#fieldnotes");
+  if(!fn){ box.style.display="none"; box.innerHTML=""; return; }
+  box.style.display="block";
+  const sec=(cls,label,arr)=> (arr&&arr.length)?`<div class="fn-sec ${cls}"><b>${label}</b><ul>${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:"";
+  box.innerHTML = `<details class="fnbox"><summary>\u{1F4D3} Field Notes — good habits, gotchas &amp; how a pro reads this</summary><div class="fn-body">`
+    + sec("good","✓ Good habits", fn.good)
+    + sec("watch","✗ Watch out for", fn.watch)
+    + sec("pro","\u{1F441} How a pro reads this", fn.proReads)
+    + (fn.funFact?`<div class="fn-sec fun"><b>★ Fun fact</b> ${esc(fn.funFact)}</div>`:"")
+    + `</div></details>`;
+}
+function renderDiffToggle(){ const t=$("#difftoggle"); if(t) t.querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.d===state.difficulty)); }
+function setDifficulty(d){ state.difficulty=d; easyStep="A"; save(); renderDiffToggle(); if(state.view==="play") renderLevel(); }
+
+function renderLevel(){
+  const w = curWorld(); const l = curLevel(); const i = lvlIdx(w, l.id);
+  $("#crumb").innerHTML = `${esc(w.num)}: ${esc(w.title)} &nbsp;·&nbsp; Lesson ${l.lesson}: ${esc(l.lessonTitle)} &nbsp;·&nbsp; Level ${i+1} of ${w.levels.length}`;
+  $("#lvl-title").textContent = l.title;
+  $("#lvl-arch").textContent = ARCH_LABEL[l.archetype]||l.archetype;
+  $("#lvl-concept").textContent = l.concept;
+  $("#brief").innerHTML = l.brief;
+  easyStep = "A";
+  $("#editor").value = starterFor(l);
+
+  if(l.archetype==="predict"){
+    $("#predict").classList.add("show"); $("#predict-label").textContent=l.predict;
+    $("#predict-input").value=""; $("#predict-input").style.borderColor="";
+    $("#predict-msg").className="pmsg"; $("#predict-msg").innerHTML="";
+    delete predicted[l.id];
+    $("#btn-run").disabled = true;   // truly locked until a prediction is committed
+  } else { $("#predict").classList.remove("show"); $("#btn-run").disabled = false; }
+
+  renderHint();
+  $("#hintbox").style.display = (state.failCount[l.id]||0)>=2 ? "block" : "none";
+  $("#why").className="card why"; $("#why").innerHTML = "<b>Why this works.</b> "+l.why + footTry(l);
+  renderFieldNotes(l); renderDiffToggle();
+  $("#out").className="out"; $("#out").classList.remove("show");
+
+  $("#btn-prev").disabled = i===0;
+  const nextExists = i < w.levels.length-1; const passed = !!state.completed[l.id];
+  $("#btn-next").style.display = nextExists ? "" : "none";
+  $("#btn-next").classList.toggle("ready", passed && nextExists);
+  $("#btn-next").disabled = !passed || !nextExists;
+  $("#footlink").innerHTML = (!nextExists && passed) ? worldDone(w) : "";
+
+  $("#topttl").innerHTML = esc(w.num)+": <span class='accent'>"+esc(w.title)+"</span>";
+  { const j=$("#jump"); if(j) j.value=l.id; }
+  try{ history.replaceState(null,"","#"+l.id); }catch(e){}   // bookmarkable deep-link
+  renderRail(); renderTopProgress();
+  if(window.innerWidth>820) $("#editor").focus();   // don't pop the keyboard on phone navigation
+}
+
+function worldDone(w){
+  const ri = READY.findIndex(x=>x.id===w.id);
+  const next = READY[ri+1];
+  const tail = next ? `<b>${esc(next.num)}: ${esc(next.title)}</b> is now unlocked.` : `That's everything built so far — more worlds are on the way.`;
+  return `🎉 <b>${esc(w.num)} complete.</b> ${tail} <span class="backbtn" id="tomap2">← Back to the worlds</span>`;
+}
+function footTry(l){
+  return ` <div style="margin-top:10px; font-size:13.5px; color:var(--muted);">Want the real-tool rep? Open your terminal, type <code>python3</code>, and try it there too — then read the full <a href="${l.lessonHref}" target="_blank" rel="noopener">Lesson ${l.lesson}</a>.</div>`;
+}
+
+// ---- run ----
+function showOut(kind, headHTML, bodyHTML){ const o=$("#out"); o.className="out show "+kind; $("#out-head").innerHTML=headHTML; $("#out-body").innerHTML=bodyHTML; }
+
+async function run(){
+  if(running) return;
+  const l = curLevel(); const code = $("#editor").value;
+  if(l.archetype==="predict"){
+    const p = $("#predict-input").value.trim();
+    if(!p){ $("#predict-input").focus(); $("#predict-input").style.borderColor="var(--coral)"; const m=$("#predict-msg"); m.className="pmsg show"; m.style.color="var(--coral)"; m.textContent="Commit to a prediction first — that guess is where the learning happens."; return; }
+    $("#predict-input").style.borderColor=""; predicted[l.id]=p;
+  }
+  running=true; $("#btn-run").disabled=true; $("#btn-run").textContent="Running…";
+  let res;
+  try {
+    const py = await ensurePy(true);
+    py.globals.set("__src__", code); py.globals.set("__spec__", JSON.stringify(l.spec));
+    res = JSON.parse(py.runPython("evaluate(__src__, __spec__)"));
+  } catch(err){
+    running=false; $("#btn-run").disabled=false; $("#btn-run").textContent="▶ Run";
+    const msg=String(err && err.message || err);
+    const net=/load failed|fetch|network|importScripts|Failed to/i.test(msg);
+    showOut("err","⚠ Couldn't run", net ? "Couldn't download Python. This game needs an internet connection the first time you press Run — connect, then press Run again." : esc(msg));
+    return;
+  }
+  running=false; $("#btn-run").disabled=false; $("#btn-run").textContent="▶ Run";
+
+  if(l.archetype==="predict" && res.errorType==null){
+    const norm = s => { s=(s||"").trim().toLowerCase(); if(s.length>=2 && ((s[0]==='"'&&s[s.length-1]==='"')||(s[0]==="'"&&s[s.length-1]==="'"))) s=s.slice(1,-1); return s.trim(); };
+    const pv=predicted[l.id]||""; const actual=(res.stdout||"").trim(); const match=norm(pv)===norm(actual);
+    const m=$("#predict-msg"); m.className="pmsg show";
+    if(match){ m.style.color="var(--green)"; m.innerHTML=`✓ Your prediction matches the real output — now read the why below to lock in the reason.`; }
+    else { m.style.color="var(--amber)"; m.innerHTML=`You predicted <code>${esc(pv)}</code>, but the real output is <code>${esc(actual)}</code>. <b>That gap is the lesson</b> — read the why below.`; }
+  }
+  handleResult(l, res);
+}
+
+function bumpFail(l){ state.failCount[l.id]=(state.failCount[l.id]||0)+1; save(); renderHint(); if((state.failCount[l.id]||0)>=2) $("#hintbox").style.display="block"; }
+
+function handleResult(l, res){
+  if(res.errorType==="blocked"){ showOut("fail","✋ Not yet — no loops needed here", esc(res.failures[0].msg)); return; }
+  if(res.errorType==="syntax" || res.errorType==="runtime"){
+    bumpFail(l);
+    const f = res.failures[0] ? res.failures[0].msg : "";
+    let body = `<b style="color:var(--red)">${esc(res.errorName)}</b>: ${esc(res.errorMsg)}`;
+    if(res.stdout) body = esc(capOut(res.stdout)) + "\n\n" + body;
+    body += `\n\n<span class="muted">${esc(f)}</span>`;
+    showOut("err", res.errorType==="syntax" ? "✗ Python couldn't read your code" : "✗ Your code crashed while running", body);
+    return;
+  }
+  if(res.ok){
+    // Easy mode: nail it once with the scaffold, then do it again from scratch to lock it in
+    if(state.difficulty==="easy" && isVariable(l) && easyStep==="A" && EXTRA[l.id] && EXTRA[l.id].prefilled){
+      easyStep="B"; $("#editor").value = starterFor(l);
+      showOut("info","✓ Round 1 done — now once more, from scratch", "You filled the blank. Type the whole thing yourself to lock it in. (The hint's still there if you need it.)");
+      if(window.innerWidth>820) $("#editor").focus();
+      return;
+    }
+    easyStep="A";
+    if(!state.completed[l.id]){ state.completed[l.id]=true; save(); }
+    showOut("pass","✓ Level complete", res.stdout ? `Output:\n${esc(capOut(res.stdout.trim()))}` : "(ran cleanly)");
+    $("#why").classList.add("show");
+    { const fd=$("#fieldnotes details"); if(fd) fd.open=true; }
+    renderRail(); renderTopProgress();
+    const w=curWorld(); const i=lvlIdx(w,l.id);
+    if(i<w.levels.length-1){ $("#btn-next").disabled=false; $("#btn-next").classList.add("ready"); }
+    else { $("#footlink").innerHTML = worldDone(w); }
+    return;
+  }
+  bumpFail(l);
+  let parts=[];
+  const sd = res.failures.find(f=>f.kind==="stdout");
+  if(sd) parts.push(`<div class="diff"><div class="want"><div class="dh">expected</div><div class="db">${esc(sd.expected)}</div></div><div class="got"><div class="dh">your output</div><div class="db">${esc(capOut(sd.actual))||"(nothing printed)"}</div></div></div>`);
+  else if(res.stdout) parts.push(`Output:\n${esc(capOut(res.stdout.trim()))}`);
+  const others = res.failures.filter(f=>f.kind!=="stdout");
+  if(others.length) parts.push(`<ul class="fails">`+others.map(f=>`<li>${esc(f.msg)}</li>`).join("")+`</ul>`);
+  if(sd && others.length===0) parts.push(`<div class="muted" style="margin-top:8px;font-size:13px;">Your code ran fine — the logic just made different text. Check for a typo, extra spaces, or an extra/missing print.</div>`);
+  showOut("fail", "✗ Not quite — see what's off below", parts.join(""));
+}
+
+function goMap(){ state.view="map"; try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} renderApp(); }
+
+// Jump to ANY lesson (bypasses locks) — for grabbing minutes on a phone / fresh device.
+function findWorldOf(id){ for(const w of READY){ if(w.levels.some(l=>l.id===id)) return w.id; } return null; }
+function jumpTo(id){ const wid=findWorldOf(id); if(!wid) return; state.world=wid; state.level=id; state.view="play"; renderApp(); }
+function buildJump(){
+  let html=`<option value="">Jump to any lesson…</option>`;
+  READY.forEach(w=>{ html+=`<optgroup label="${esc(w.num)}: ${esc(w.title)}">`; w.levels.forEach(l=>{ html+=`<option value="${esc(l.id)}">${esc(l.id)} · ${esc(l.title)}</option>`; }); html+=`</optgroup>`; });
+  $("#jump").innerHTML=html;
+  $("#jump").addEventListener("change", e=>{ const id=e.target.value; if(id) jumpTo(id); });
+}
+
+// ---- buttons / keys ----
+$("#back").addEventListener("click", goMap);
+$("#btn-run").addEventListener("click", run);
+$("#btn-reset").addEventListener("click", ()=>{ renderLevel(); });
+$("#btn-hint").addEventListener("click", ()=>{ const h=$("#hintbox"); renderHint(); h.style.display=(h.style.display==="none")?"block":"none"; });
+$("#btn-prev").addEventListener("click", ()=>{ const w=curWorld(); const i=lvlIdx(w,state.level); if(i>0){ state.level=w.levels[i-1].id; save(); renderLevel(); } });
+$("#btn-next").addEventListener("click", ()=>{ const w=curWorld(); const i=lvlIdx(w,state.level); if(i<w.levels.length-1 && state.completed[state.level]){ state.level=w.levels[i+1].id; save(); renderLevel(); } });
+$("#editor").addEventListener("keydown",(e)=>{
+  if(e.key==="Tab"){ e.preventDefault(); const t=e.target,s=t.selectionStart,en=t.selectionEnd; t.value=t.value.slice(0,s)+"    "+t.value.slice(en); t.selectionStart=t.selectionEnd=s+4; return; }
+  if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){ e.preventDefault(); run(); return; }
+  // auto-indent on Enter: keep this line's indent, add 4 more after a ":" (vital on phones — no Tab key)
+  if(e.key==="Enter" && !e.ctrlKey && !e.metaKey){
+    const t=e.target, s=t.selectionStart, before=t.value.slice(0,s);
+    const line = before.slice(before.lastIndexOf("\n")+1);
+    const indent = (line.match(/^[ \t]*/)||[""])[0];
+    const extra = /:\s*$/.test(line) ? "    " : "";
+    if(indent || extra){ e.preventDefault(); const ins="\n"+indent+extra; t.value=t.value.slice(0,s)+ins+t.value.slice(t.selectionEnd); t.selectionStart=t.selectionEnd=s+ins.length; }
+  }
+});
+$("#editor").addEventListener("focus", ()=>{ ensurePy(false).catch(()=>{}); }, {once:true});
+$("#predict-input").addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); run(); } });
+$("#predict-input").addEventListener("input", ()=>{ if(curLevel().archetype==="predict") $("#btn-run").disabled = $("#predict-input").value.trim()===""; });
+document.addEventListener("click", (e)=>{ if(e.target && e.target.id==="tomap2") goMap(); });  // delegated: survives re-render
+$("#difftoggle").querySelectorAll("button").forEach(b=> b.addEventListener("click", ()=> setDifficulty(b.dataset.d)));
+
+// ---- boot ----
+buildJump();
+if(!worldById(state.world) || worldById(state.world).status!=="ready"){ state.world=READY[0].id; state.level=READY[0].levels[0].id; }
+if(!worldUnlocked(curWorld())){ state.world=READY[0].id; state.level=READY[0].levels[0].id; }  // never restore into a locked world
+{ const w=curWorld(); let i=lvlIdx(w,state.level); if(i<0){ state.level=w.levels[0].id; i=0; }
+  if(!levelUnlocked(w,i)){ let t=w.levels[0].id; for(let j=0;j<w.levels.length;j++){ if(levelUnlocked(w,j) && !state.completed[w.levels[j].id]){ t=w.levels[j].id; break; } } state.level=t; } }
+{ const hid=(location.hash||"").replace(/^#/,"").trim(); if(hid && findWorldOf(hid)){ state.world=findWorldOf(hid); state.level=hid; state.view="play"; } }  // deep-link wins (cross-device skip)
+window.addEventListener("hashchange", ()=>{ const id=(location.hash||"").replace(/^#/,"").trim(); if(id && findWorldOf(id) && id!==state.level) jumpTo(id); });
+renderApp();
+ensurePy(false).catch(()=>{});  // warm the Python download in the background
+</script>
+</body>
+</html>
